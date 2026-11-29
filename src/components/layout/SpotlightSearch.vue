@@ -148,9 +148,9 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
   <UModal
     v-model:open="searchOpen"
     :content="focusEvents"
-    title="搜索选物"
+    title="搜索商品"
     :ui="{
-      content: 'sm:max-w-[48rem]',
+      content: 'sm:max-w-[48rem] sm:rounded-none',
       body: 'p-0 sm:p-0',
     }"
   >
@@ -175,7 +175,7 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
               input: 'h-14',
               content: hasQuery && !waiting ? 'px-3 pb-3' : 'hidden',
               item: 'gap-3 py-2',
-              itemLeadingAvatar: 'rounded-md bg-[#f2ede7] size-10',
+              itemLeadingAvatar: 'rounded-none bg-muted size-10',
               itemLabel: 'font-semibold',
             }"
             @update:search-term="updateTerm"
@@ -193,7 +193,7 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
                   :key="key"
                   color="neutral"
                   variant="soft"
-                  class="rounded-full"
+                  class="rounded-none"
                   icon="i-lucide-history"
                   @click="updateTerm(key)"
                   >{{ key }}</UButton
@@ -208,7 +208,7 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
                   :key="key"
                   color="neutral"
                   variant="soft"
-                  class="rounded-full"
+                  class="rounded-none"
                   trailing-icon="i-lucide-arrow-up-right"
                   @click="updateTerm(key)"
                 >
@@ -272,7 +272,7 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
   min-width: 0;
   padding: 0.9rem;
   border-left: 1px solid var(--color-rule);
-  background: #fcf8f4;
+  background: var(--ui-bg-muted);
 }
 .spotlight-preview strong,
 .spotlight-preview .money {

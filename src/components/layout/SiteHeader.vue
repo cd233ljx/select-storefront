@@ -1,7 +1,6 @@
 <script setup lang="ts">
+import NumberFlow from '@number-flow/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UBadge from '@nuxt/ui/components/Badge.vue'
-import UKbd from '@nuxt/ui/components/Kbd.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import UNavigationMenu from '@nuxt/ui/components/NavigationMenu.vue'
 import USlideover from '@nuxt/ui/components/Slideover.vue'
@@ -20,22 +19,41 @@ import {
   searchOpen,
 } from '@/composables/useShopping'
 import { useCartStore } from '@/stores/cart'
+import { categoryName, categoryRoute } from '@/utils/collections'
 import ShoppingMenu from './ShoppingMenu.vue'
 
 const cart = useCartStore()
 const route = useRoute()
 const desktop = useMediaQuery('(min-width: 900px)')
 const mobileMenu = ref(false)
-const catalogMenu = ref<string>('')
+const catalogMenu = ref('')
 const reduced = useReducedMotion()
 const bag = useTemplateRef('bag')
+const countTiming = { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+const categories = [
+  'furniture',
+  'home-decoration',
+  'fragrances',
+  'smartphones',
+  'mobile-accessories',
+  'mens-watches',
+]
+
 watch(bag, (element) => (bagTarget.value = element))
 const items = computed<NavigationMenuItem[]>(() => [
-  { label: '首页', to: '/', exact: true },
-  { label: '选物目录', value: 'catalog', slot: 'catalog', active: route.name === 'products' },
-  { label: '生活专题', to: '/#edits', exact: true, exactHash: true },
+  {
+    label: '全部商品',
+    value: 'catalog',
+    icon: 'i-lucide-layout-grid',
+    slot: 'catalog',
+    class: 'catalog-trigger',
+  },
+  ...categories.map((slug) => ({
+    label: categoryName(slug),
+    to: categoryRoute(slug),
+    active: route.name === 'products' && route.query.category === slug,
+  })),
 ])
-const toolClass = 'size-11 justify-center rounded-full text-toned hover:bg-muted hover:text-primary'
 watch([() => route.fullPath, desktop], () => {
   catalogMenu.value = ''
   mobileMenu.value = false
@@ -44,71 +62,22 @@ watch([() => route.fullPath, desktop], () => {
 
 <template>
   <header class="masthead">
-    <div class="site-container nav-inner">
-      <USlideover v-if="!desktop" v-model:open="mobileMenu" side="left" title="选物目录">
-        <UButton
-          icon="i-lucide-menu"
-          color="neutral"
-          variant="ghost"
-          :class="toolClass"
-          aria-label="打开导航菜单"
-        />
-        <template #body>
-          <UButton to="/#edits" variant="link" class="mb-3 px-0" @click="mobileMenu = false">
-            生活专题
-          </UButton>
-          <ShoppingMenu compact @navigate="mobileMenu = false" />
-        </template>
-      </USlideover>
-
-      <RouterLink
-        to="/"
-        class="brand flex w-fit items-center gap-3"
-        aria-label="SELECT. 精选生活首页"
+    <div class="site-container mast">
+      <RouterLink to="/" class="wordmark" aria-label="SELECT. 精选生活首页">SELECT</RouterLink>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-search"
+        data-search
+        aria-label="搜索商品"
+        aria-keyshortcuts="Control+K Meta+K"
+        class="search-trigger"
+        @click="searchOpen = true"
       >
-        <span class="wordmark">SELECT<span>.</span></span>
-        <span class="brand-zh">精选生活</span>
-      </RouterLink>
-
-      <UNavigationMenu
-        v-if="desktop"
-        v-model="catalogMenu"
-        :items="items"
-        :delay-duration="110"
-        :skip-delay-duration="350"
-        :viewport="{ align: 'center' }"
-        content-orientation="vertical"
-        aria-label="主导航"
-        :ui="{
-          root: 'items-center',
-          list: 'gap-2 xl:gap-5',
-          link: 'min-h-11 px-3 text-sm font-semibold',
-          viewportWrapper: 'pt-2.5',
-          content: 'w-[min(56rem,91vw)]',
-          viewport: 'shrink-0 rounded-xl bg-elevated shadow-lg',
-        }"
-      >
-        <template #catalog-content>
-          <ShoppingMenu @navigate="catalogMenu = ''" />
-        </template>
-      </UNavigationMenu>
-
-      <div class="nav-tools flex items-center justify-end gap-1">
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-search"
-          data-search
-          aria-label="搜索商品"
-          aria-keyshortcuts="Control+K Meta+K"
-          class="search-trigger min-h-10 rounded-full bg-muted whitespace-nowrap hover:bg-elevated"
-          @click="searchOpen = true"
-        >
-          <span class="hidden min-[621px]:inline">搜索商品</span>
-          <span class="ml-auto hidden gap-0.5 xl:inline-flex" aria-hidden="true"
-            ><UKbd value="meta" /><UKbd value="K"
-          /></span>
-        </UButton>
+        <span class="min-w-0 truncate">搜索香水、台灯、耳机…</span>
+        <strong>搜索</strong>
+      </UButton>
+      <div class="nav-tools">
         <UButton
           to="/wishlist"
           color="neutral"
@@ -116,44 +85,78 @@ watch([() => route.fullPath, desktop], () => {
           icon="i-lucide-heart"
           aria-label="收藏夹"
           :active="route.name === 'wishlist'"
-          active-color="primary"
-          active-variant="soft"
-          :class="toolClass"
-        />
-        <span ref="bag" class="relative inline-flex">
+          class="mast-tool"
+        >
+          <span class="tool-label">收藏</span>
+        </UButton>
+        <span ref="bag" class="inline-flex">
           <UButton
             data-bag
             :aria-label="'购物袋，' + cart.totalQuantity + ' 件商品'"
             color="neutral"
             variant="ghost"
-            :class="toolClass"
+            class="mast-tool"
             @click="bagOpen = true"
           >
             <motion.span
               :animate="String(bagPulse)"
               :variants="{
                 [bagPulse]: {
-                  scale: reduced || !bagPulse ? 1 : [1, 1.2, 1],
+                  scale: reduced || !bagPulse ? 1 : [1, 1.15, 1],
                   rotate: reduced || !bagPulse ? 0 : [0, -8, 0],
                 },
               }"
-              :transition="{ duration: 0.32, ease: 'easeOut' }"
+              :transition="{ duration: 0.3, ease: 'easeOut' }"
               class="inline-flex"
             >
-              <UIcon name="i-lucide-shopping-bag" class="size-5" />
+              <UIcon name="i-lucide-shopping-bag" class="size-4" />
             </motion.span>
+            <span class="tool-label">购物袋</span>
+            <span class="bag-count money" aria-hidden="true">
+              <NumberFlow :value="cart.totalQuantity" :transform-timing="countTiming" />
+            </span>
           </UButton>
-          <UBadge
-            v-if="cart.totalQuantity"
-            class="pointer-events-none absolute -end-0.5 -top-0.5 min-w-5 justify-center rounded-full px-1 ring-2 ring-paper"
-            size="sm"
-            aria-hidden="true"
-          >
-            {{ cart.totalQuantity }}
-          </UBadge>
         </span>
       </div>
     </div>
+
+    <div class="nav-row">
+      <div class="site-container nav-inner">
+        <UNavigationMenu
+          v-if="desktop"
+          v-model="catalogMenu"
+          :items="items"
+          :delay-duration="110"
+          :skip-delay-duration="320"
+          :viewport="{ align: 'start' }"
+          content-orientation="vertical"
+          class="min-w-0 flex-1"
+          aria-label="商品分类"
+          :ui="{
+            list: 'nav-categories',
+            link: 'nav-link',
+            item: 'py-0',
+            viewportWrapper: 'pt-0',
+            content: 'mega-content',
+            viewport: 'rounded-none bg-elevated shadow-lg',
+          }"
+        >
+          <template #catalog-content>
+            <ShoppingMenu @navigate="catalogMenu = ''" />
+          </template>
+        </UNavigationMenu>
+        <USlideover v-else v-model:open="mobileMenu" side="left" title="全部商品">
+          <UButton icon="i-lucide-menu" color="neutral" variant="ghost" label="全部商品" />
+          <template #body>
+            <ShoppingMenu compact @navigate="mobileMenu = false" />
+          </template>
+        </USlideover>
+        <RouterLink to="/#edits" class="text-link nav-edit">
+          桌面搭配 <UIcon name="i-lucide-arrow-up-right" />
+        </RouterLink>
+      </div>
+    </div>
+
     <Teleport to="body">
       <motion.img
         v-for="flight in bagFlight ? [bagFlight] : []"
@@ -161,7 +164,8 @@ watch([() => route.fullPath, desktop], () => {
         :src="flight.src"
         alt=""
         aria-hidden="true"
-        class="pointer-events-none fixed z-[100] rounded-xl bg-white p-1.5 object-contain shadow-xl"
+        data-bag-flight
+        class="pointer-events-none fixed z-[100] bg-paper p-1 object-contain shadow-lg ring-1 ring-rule"
         :style="{
           left: flight.left + 'px',
           top: flight.top + 'px',
@@ -170,12 +174,12 @@ watch([() => route.fullPath, desktop], () => {
         }"
         :initial="{ x: 0, y: 0, scale: 1, opacity: 1 }"
         :animate="{
-          x: [0, flight.x * 0.43, flight.x],
-          y: [0, flight.y * 0.62 - 28, flight.y],
-          scale: [1, 0.82, 0.2],
-          opacity: [1, 0.94, 0.18],
+          x: [0, flight.x * 0.46, flight.x],
+          y: [0, flight.y * 0.63 - 24, flight.y],
+          scale: [1, 0.78, 0.22],
+          opacity: [1, 0.98, 0.14],
         }"
-        :transition="{ duration: 0.46, ease: [0.22, 0.72, 0.33, 1] }"
+        :transition="{ duration: 0.5, ease: [0.22, 0.72, 0.33, 1] }"
         @animation-complete="finishBagFlight(flight.id)"
       />
     </Teleport>
@@ -190,52 +194,131 @@ watch([() => route.fullPath, desktop], () => {
   background: var(--color-paper);
   border-bottom: 1px solid var(--color-rule);
 }
-
-.nav-inner {
-  height: var(--header-height);
+.mast {
+  height: 68px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr minmax(17rem, 31.5rem) 1fr;
   align-items: center;
-  gap: 1rem;
+  gap: clamp(1rem, 2.3vw, 2rem);
 }
-
-.wordmark > span {
-  color: var(--ui-primary);
-}
-
-.brand-zh {
-  border-left: 1px solid var(--ui-border);
-  padding-left: 0.75rem;
+.search-trigger {
+  min-height: 40px;
+  gap: 0.75rem;
+  padding: 0 0.875rem;
+  border-radius: 0;
+  background: var(--ui-bg-muted);
   color: var(--ui-text-muted);
-  font-size: 0.75rem;
-  font-weight: 630;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.search-trigger:hover {
+  background: #e5e8e0;
+  color: var(--color-ink);
+}
+.search-trigger strong {
+  margin-inline-start: auto;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.nav-tools {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  white-space: nowrap;
+  gap: 0.5rem;
+}
+.mast-tool {
+  min-height: 40px;
+  gap: 0.42rem;
+  color: var(--color-ink);
+  font-weight: 650;
+}
+.mast-tool :deep([data-slot='leadingIcon']) {
+  width: 1rem;
+  height: 1rem;
+}
+.bag-count {
+  min-width: 20px;
+  display: grid;
+  place-items: center;
+  padding-inline: 3px;
+  height: 18px;
+  background: var(--color-accent);
+  color: var(--color-ink);
+  font-weight: 750;
+  font-size: 11px;
+}
+.nav-row {
+  border-top: 1px solid var(--color-rule);
+}
+.nav-inner {
+  --mega-width: min(56rem, calc(100vw - 2 * var(--spacing-gutter)));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 45px;
+  gap: 1.25rem;
+}
+.nav-inner :deep(.nav-categories) {
+  gap: clamp(1.2rem, 3.15vw, 2.875rem);
+}
+.nav-inner :deep(.nav-link) {
+  min-height: 45px;
+  border-radius: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
   white-space: nowrap;
 }
-
-.search-trigger {
-  width: clamp(8rem, 14vw, 12.5rem);
+.nav-inner :deep(.nav-link::before) {
+  content: none;
 }
-
+.nav-inner :deep(.nav-link:focus-visible) {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+.nav-inner :deep(.nav-link[data-active]) {
+  box-shadow: inset 0 -2px var(--color-ink);
+}
+.nav-inner :deep(.catalog-trigger) {
+  border-right: 1px solid var(--color-rule);
+  padding-inline-end: clamp(1.25rem, 3vw, 3rem);
+}
+.nav-inner :deep([data-slot='viewportWrapper']),
+.nav-inner :deep([data-slot='viewport']),
+.nav-inner :deep(.mega-content) {
+  width: var(--mega-width);
+}
+.nav-inner :deep([data-slot='viewport']) {
+  left: 0;
+  flex: none;
+}
+.nav-edit {
+  flex: none;
+}
 @media (max-width: 899px) {
-  .nav-inner {
-    grid-template-columns: auto 1fr auto;
-    gap: 0.45rem;
+  .mast {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-}
-
-@media (max-width: 620px) {
-  .brand-zh {
+  .mast :deep(.wordmark) {
+    font-size: 1.75rem;
+  }
+  .tool-label {
     display: none;
   }
-  .wordmark {
-    font-size: 1.55rem;
+}
+@media (max-width: 560px) {
+  .mast {
+    gap: 0.35rem;
   }
   .search-trigger {
-    width: 2.5rem;
-    justify-content: center;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
+    padding-inline: 0.45rem;
+  }
+  .search-trigger strong {
+    display: none;
+  }
+  .nav-tools {
+    gap: 0;
   }
 }
 </style>

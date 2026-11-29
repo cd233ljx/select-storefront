@@ -1,45 +1,38 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
 
-@font-face {
-  font-family: 'Select Serif';
-  src: url('./editorial/select-serif-sc.woff2') format('woff2');
-  font-weight: 600;
-  font-display: swap;
-}
-
 @theme {
   --font-sans:
     'Inter Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
-  --color-ink: #251d1b;
-  --color-paper: #fcfaf7;
+  --color-ink: #191b17;
+  --color-paper: #fbfbf9;
   --color-surface: #ffffff;
-  --color-merlot: #792d3b;
-  --color-rule: #e5dcd3;
-  --spacing-gutter: clamp(1.125rem, 4.4vw, 4.75rem);
-  --spacing-section: clamp(3.1rem, 7vw, 6.75rem);
+  --color-rule: #dbddd6;
+  --color-accent: #d7f641;
+  --spacing-gutter: clamp(2rem, 3.89vw, 6rem);
+  --spacing-section: clamp(2.75rem, 4.6vw, 5.75rem);
 }
 
 :root {
   color-scheme: light;
-  --ui-primary: #792d3b;
-  --ui-secondary: #50362c;
+  --ui-primary: #415619;
+  --ui-secondary: #364236;
   --ui-text: var(--color-ink);
   --ui-text-highlighted: var(--color-ink);
-  --ui-text-muted: #6f625c;
-  --ui-text-dimmed: #756763;
-  --ui-text-inverted: #fff9f2;
+  --ui-text-muted: #5e645b;
+  --ui-text-dimmed: #62695f;
+  --ui-text-inverted: var(--color-paper);
   --ui-bg: var(--color-paper);
-  --ui-bg-muted: #f5efe9;
+  --ui-bg-muted: #eef0ec;
   --ui-bg-elevated: var(--color-surface);
   --ui-bg-inverted: var(--color-ink);
   --ui-border: var(--color-rule);
-  --ui-radius: 0.56rem;
-  --ui-container: 104rem;
-  --header-height: 4.4rem;
-  --stage: #f2ede7;
-  --soft-wine: #f6e9ec;
-  --display: 'Select Serif', 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  --ui-border-muted: var(--color-rule);
+  --ui-border-accented: #b4b9b0;
+  --ui-radius: 0.1875rem;
+  --ui-container: 110rem;
+  --header-height: 115px;
+  --stage: #eef0ec;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -52,8 +45,8 @@
     color: var(--color-ink);
   }
   ::selection {
-    color: #fff;
-    background: var(--ui-primary);
+    color: var(--color-ink);
+    background: var(--color-accent);
   }
   :focus-visible {
     outline: 2px solid var(--ui-primary);
@@ -77,25 +70,36 @@
   padding-inline: var(--spacing-gutter);
 }
 @utility page-title {
-  font-weight: 640;
-  font-size: clamp(2.25rem, 4.25vw, 4.25rem);
-  line-height: 1.19;
-  letter-spacing: -0.035em;
+  font-weight: 760;
+  font-size: clamp(2.25rem, 4.04vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
   overflow-wrap: anywhere;
 }
 @utility wordmark {
-  font-weight: 830;
-  font-size: 1.88rem;
-  line-height: 1;
-  letter-spacing: -0.078em;
+  display: inline-flex;
+  align-items: baseline;
+  width: fit-content;
+  font-weight: 900;
+  font-size: 2.375rem;
+  line-height: 0.9;
+  letter-spacing: -0.095em;
   white-space: nowrap;
+  &::after {
+    content: '';
+    width: 0.19em;
+    height: 0.19em;
+    margin-left: 0.13em;
+    background: var(--color-accent);
+    flex: none;
+  }
 }
 
 .section-title {
-  font-size: clamp(1.65rem, 3.15vw, 2.65rem);
-  font-weight: 640;
-  line-height: 1.24;
-  letter-spacing: -0.028em;
+  font-size: clamp(1.55rem, 2.22vw, 2.25rem);
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
 }
 .caption {
   color: var(--ui-text-muted);
@@ -109,39 +113,36 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--ui-primary);
-  font-weight: 660;
-  font-size: 0.875rem;
-  white-space: nowrap;
+  color: var(--color-ink);
+  font-weight: 680;
+  font-size: 0.8125rem;
 }
 .text-link:hover {
   text-decoration: underline;
   text-underline-offset: 0.28em;
 }
 .text-link > [aria-hidden] {
-  transition: translate 230ms var(--ease-out);
+  transition: translate 180ms var(--ease-out);
 }
 .text-link:hover > [aria-hidden] {
-  translate: 3px 0;
+  translate: 2px -1px;
 }
-.button-pill {
-  border-radius: 999px;
-  min-height: 2.85rem;
+.button-action {
+  border-radius: 0;
+  min-height: 3rem;
   justify-content: center;
+  background: var(--color-accent);
+  color: var(--color-ink);
+  font-weight: 750;
 }
-.page-enter-active {
-  transition:
-    opacity 210ms var(--ease-out),
-    transform 270ms var(--ease-out);
-}
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(5px);
+.button-action:not(:disabled):hover {
+  background: #c9e438;
 }
 .message-state {
   min-height: 14rem;
   margin-block: 1.2rem 0;
   background: var(--ui-bg-muted);
+  border-radius: 0;
 }
 .store-note {
   color: var(--ui-text-muted);
@@ -155,24 +156,21 @@
   gap: 0.32rem;
   white-space: nowrap;
 }
-.rating-mark > span {
-  color: #a06b2c;
-}
 .stock-mark::before {
   content: '';
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: #427052;
+  background: #526723;
 }
 .stock-mark.is-low::before {
-  background: #a06330;
+  background: #98611f;
 }
 .stock-mark.is-out::before {
-  background: #9e8b88;
+  background: #747771;
 }
 .shop-page {
-  padding-block: clamp(1.5rem, 3.7vw, 3.4rem) var(--spacing-section);
+  padding-block: 1.4rem var(--spacing-section);
 }
 .shop-heading {
   border-bottom: 1px solid var(--ui-border);
@@ -188,40 +186,19 @@
 .product-stage {
   background: var(--stage);
 }
-.product-stage:is(
-  [data-category='beauty'],
-  [data-category='fragrances'],
-  [data-category='skin-care']
-) {
-  background: #f2eae7;
-}
-.product-stage:is(
-  [data-category='smartphones'],
-  [data-category='laptops'],
-  [data-category='mobile-accessories'],
-  [data-category='tablets']
-) {
-  background: #ededef;
-}
-.product-stage:is(
-  [data-category='mens-watches'],
-  [data-category='womens-watches'],
-  [data-category='womens-bags']
-) {
-  background: #efe9e1;
-}
 .product-grid {
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--product-columns, 4), minmax(0, 1fr));
-  gap: 1.7rem clamp(0.65rem, 1.4vw, 1.35rem);
+  gap: 1.9rem clamp(0.65rem, 1.05vw, 1.125rem);
 }
 .product-grid > li {
   min-width: 0;
 }
 @media (max-width: 767px) {
   :root {
-    --header-height: 3.9rem;
+    --spacing-gutter: 1.125rem;
+    --header-height: 6rem;
   }
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -235,9 +212,5 @@
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-  }
-  .page-enter-from {
-    opacity: 1;
-    transform: none;
   }
 }

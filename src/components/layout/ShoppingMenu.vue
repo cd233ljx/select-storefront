@@ -22,7 +22,7 @@ const groups = departments.map(({ name, links }) => ({
       class="w-fit p-0 text-sm"
       @click="emit('navigate')"
     >
-      浏览全部选物
+      浏览全部商品
     </UButton>
 
     <UAccordion v-if="compact" :items="groups" :ui="{ trigger: 'min-h-11 font-semibold' }">

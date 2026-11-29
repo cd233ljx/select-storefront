@@ -8,6 +8,7 @@ import { productName } from '@/utils/productLocale'
 export const bagOpen = ref(false)
 export const searchOpen = ref(false)
 export const preview = shallowRef<{ product: ProductSummary; photoKey: string } | null>(null)
+export const detailPhoto = shallowRef<{ product: ProductSummary; photoKey: string } | null>(null)
 export const bagTarget = shallowRef<HTMLElement | null>(null)
 export const bagPulse = ref(0)
 export const addToBagToastId = 'select-cart-added'

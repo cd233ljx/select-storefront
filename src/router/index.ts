@@ -15,7 +15,7 @@ export const router = createRouter({
           path: '',
           name: 'products',
           component: () => import('@/views/ProductListView.vue'),
-          meta: { title: '全部选物' },
+          meta: { title: '全部商品' },
         },
         {
           path: ':id([1-9]\\d*)',
@@ -42,7 +42,7 @@ export const router = createRouter({
       path: '/cart',
       name: 'cart',
       component: () => import('@/views/CartView.vue'),
-      meta: { title: '购物车' },
+      meta: { title: '购物袋' },
     },
     {
       path: '/:pathMatch(.*)*',

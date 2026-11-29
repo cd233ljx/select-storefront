@@ -24,14 +24,16 @@ pnpm dev
 
 ## 商城功能
 
-| 路由            | 功能                                                                             |
-| --------------- | -------------------------------------------------------------------------------- |
-| `/`             | 可切换的家居、香氛和桌面专题首屏，图像分类入口，编辑精选滑轨与生活专题           |
-| `/products`     | 搜索、分类、折叠筛选、双端价格滑块、精确输入、评分、排序与分页                   |
-| `/products/:id` | 商品相册、缩略图、放大与滑动，规格、配送、售后与评价，同类推荐，桌面和手机购买栏 |
-| `/wishlist`     | 收藏、取消和浏览器内恢复                                                         |
-| `/cart`         | 购物袋增减、移除、清空和金额汇总，与全局抽屉同步                                 |
-| `/checkout`     | 大陆手机号、省市区县、详细地址、订单摘要与模拟下单反馈                           |
+视觉设计与验收面向桌面浏览器。视口范围见 [项目规则](AGENTS.md)。
+
+| 路由            | 功能                                                             |
+| --------------- | ---------------------------------------------------------------- |
+| `/`             | 家居、数码和香氛商品展台，本周推荐滑轨与桌面搭配热点             |
+| `/products`     | 搜索、横向类目筛选、双端价格滑块、精确输入、评分、排序与分页     |
+| `/products/:id` | 商品相册、竖排缩略图、原图缩放，规格、配送、售后与评价，同类推荐 |
+| `/wishlist`     | 收藏、取消和浏览器内恢复                                         |
+| `/cart`         | 购物袋增减、移除、清空和金额汇总，与全局抽屉同步                 |
+| `/checkout`     | 大陆手机号、省市区县、详细地址、订单摘要与模拟下单反馈           |
 
 Spotlight 可用 Ctrl/Cmd + K 打开，支持方向键选择、Enter 打开和 Esc 关闭。最近使用的最多五个搜索词保存在当前浏览器，可在面板中清除。商品相册支持拖动切换，全屏查看支持键盘、缩放和手势。开启系统的减少动态效果设置后，轮播按钮为即时切换，布局、飞入购物袋和数字动效跟随系统设置。
 
@@ -40,7 +42,7 @@ Spotlight 可用 Ctrl/Cmd + K 打开，支持方向键选择、Enter 打开和 E
 - 商品 ID、品牌、原始美元价格、评分、库存、折扣字段与图片均来自 DummyJSON。中文展示层按 ID 和原始标题校验映射，覆盖实测目录的 194 件商品及 24 个分类，另含标签、配送、保修、退货和 21 条不同的评价短语。遇到未收录的商品或文案，界面展示原文。
 - 普通英文查询直接调用 `/products/search`。中文和可识别的分类别名发起 `/products/search` 请求，并使用 `/products?limit=0` 的真实目录在客户端匹配中文名、英文名、分类、标签及别名。默认优先显示标题直接命中的商品。商品目录和 Spotlight 调用同一套检索服务。分类筛选与相关推荐仍使用 `/products/category/:slug`，详情使用 `/products/:id`。 [DummyJSON 商品文档](https://dummyjson.com/docs/products)
 - 搜索输入分别以 320 ms（目录）和 160 ms（Spotlight）防抖，中文输入法提交后开始计时。TanStack Vue Query 以参数作为缓存键并向 Axios 传入取消信号。目录通过 URL 保留关键字、分类、价格、评分、排序和页码。需要组合筛选时先取完整候选集，再在客户端筛选、排序和分页。
-- 商品接口失败时可手动重试。分类接口失败时会提示并显示已知分类。商品图片加载失败时显示本地替代图，相册支持手动重试。专题图片和字体在站内提供。
+- 商品接口失败时可手动重试。分类接口失败时会提示并显示已知分类。商品图片加载失败时显示本地替代图，相册支持手动重试。首页展台与组合的六张商品主图和 Inter 字体在站内提供。
 
 ## 人民币演示价格与本地记录
 
@@ -51,15 +53,16 @@ Spotlight 可用 Ctrl/Cmd + K 打开，支持方向键选择、Enter 打开和 E
 
 ## 视觉与交互
 
-- 首页由统一边距的专题摄影、品类入口、精选滑轨和生活专题组成。Nuxt UI Carousel 通过 Embla 承载图文切换、拖动和箭头状态。生活专题使用官方 Registry 的 Inspira UI Blur Reveal。 [Carousel](https://ui.nuxt.com/docs/components/carousel) [Embla Fade](https://www.embla-carousel.com/docs/v8/plugins/fade) [Blur Reveal Registry](https://inspira-ui.com/r/blur-reveal.json)
-- 桌面导航使用 Nuxt UI NavigationMenu，Spotlight 复用 Command Palette 和快捷键，结算地址分级选择使用可检索的 SelectMenu。商品详情用 PhotoSwipe 查看原图。Motion for Vue 驱动预览衔接、商品网格、购物袋行和加购反馈。NumberFlow 按位过渡人民币合计。 [NavigationMenu](https://ui.nuxt.com/docs/components/navigation-menu) [PhotoSwipe](https://photoswipe.com/) [Motion for Vue](https://motion.dev/docs/vue) [NumberFlow](https://number-flow.barvian.me/vue)
-- 设计对照包括 Apple 中国的分类入口，Nike 的摄影构图，小米商城和网易严选的品类导航，宜家的场景导购，以及 Aesop 的暖色留白。 [Apple 中国](https://www.apple.com.cn/store) [Nike 中国](https://www.nike.com.cn/) [小米商城](https://www.mi.com/shop) [网易严选](https://you.163.com/) [宜家中国](https://www.ikea.cn/cn/zh/) [Aesop 中国](https://www.aesop.com.cn/) [Baymard 商品页](https://baymard.com/ecommerce-design-examples/41-product-page)
+- 首页将专题标题、真实商品和选题索引置于三栏。黄绿色用于当前主题和购买操作，商品卡共用中性陈列底色。首页保留直达目录的搜索与分类入口，商品列表通过横向工具栏汇总搜索、分类、价格、评分和排序。
+- Nuxt UI Carousel 通过 Embla 处理展台及推荐货架的拖动、键盘与切换。Motion for Vue 负责编排标题遮罩、图片跟随、预览到详情的共享布局、热点聚焦和加购飞入。NumberFlow 驱动展台价格、购物袋件数及合计。 [Carousel](https://ui.nuxt.com/docs/components/carousel) [Motion for Vue](https://motion.dev/docs/vue-layout-animations) [NumberFlow](https://number-flow.barvian.me/vue)
+- 桌面搭配使用 MacBook Pro、HomePod mini 和 AirPods 的 DummyJSON 原始商品图。Nuxt UI Popover 提供热点浮层，右侧对应行同步反馈。PhotoSwipe 从当前相册图片的位置衔接原图浏览。 [Popover](https://ui.nuxt.com/docs/components/popover) [PhotoSwipe](https://photoswipe.com/)
+- NavigationMenu 和 CommandPalette 分别用于分类导航和 Spotlight。Modal 与 Slideover 承担快速预览和购物袋，地址选择复用 SelectMenu。开启减少动态效果时，保留选中、价格、库存及加购状态反馈。 [NavigationMenu](https://ui.nuxt.com/docs/components/navigation-menu) [CommandPalette](https://ui.nuxt.com/docs/components/command-palette)
 
 ## 第三方组件与素材
 
-- Inspira UI Blur Reveal 的源文件取自官方 Registry，适配了 Vue 插槽渲染、首次进入视口及减少动态效果设置。Nuxt UI、Embla、Motion for Vue、PhotoSwipe、NumberFlow 和前期保留署名的 HyperUI 使用 MIT 许可。Lucide 使用 ISC 许可，Feather 衍生图标保留原 MIT 署名。构建会在 `dist/bundle-licenses.md` 生成 JavaScript 依赖许可。 [Inspira UI 源码](https://github.com/unovue/inspira-ui) [PhotoSwipe 源码](https://github.com/dimsemenov/PhotoSwipe) [NumberFlow 源码](https://github.com/barvian/number-flow)
-- Inter 和由 Noto Serif SC 派生的站内标题字形子集使用 SIL Open Font License 1.1。主要中文界面使用系统字体。地址源为 Administrative-divisions-of-China 的 2023 年 9 月快照，数据项目使用 WTFPL 2.0。许可文本随站点发布。 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) [行政区划数据](https://github.com/modood/Administrative-divisions-of-China/tree/dc3a1d7acd85ca1b0979543e9259604142c52e8e) [第三方许可](public/third-party-notices.txt)
-- `src/assets/editorial/` 中的客厅、香氛与书桌场景由内置 ImageGen 生成并以 WebP 格式随站点提供，用于专题视觉。客厅封面另带窄屏版本。商品图和首页分类中的商品图来自 DummyJSON CDN，图片及商标适用各自权利人的条款。 [DummyJSON 代码许可](https://github.com/Ovi/DummyJSON/blob/master/LICENSE)
+- Nuxt UI、Embla、Reka UI、Motion for Vue、PhotoSwipe、NumberFlow、VueUse 使用 MIT 许可。Lucide 使用 ISC 许可，其 Feather 衍生图标保留原 MIT 署名。Inter 使用 SIL Open Font License 1.1。构建在 `dist/bundle-licenses.md` 输出 JavaScript 依赖许可。 [第三方许可](public/third-party-notices.txt)
+- `src/assets/retail/` 中六张首页展台和搭配图片为 DummyJSON CDN 原始商品图，运行时商品信息来自 DummyJSON 接口。图片和商品商标适用其权利人的条款。 [DummyJSON 商品文档](https://dummyjson.com/docs/products)
+- 结算地址沿用 Administrative-divisions-of-China 的 2023 年 9 月快照，数据项目使用 WTFPL 2.0。 [行政区划数据](https://github.com/modood/Administrative-divisions-of-China/tree/dc3a1d7acd85ca1b0979543e9259604142c52e8e)
 
 ## 静态部署
 
@@ -77,8 +80,8 @@ location / {
 
 ## 演示流程
 
-1. 切换首页三个专题，拖动编辑精选滑轨，并打开任一品类。
+1. 用鼠标拖动或键盘方向键切换首页展台，点开桌面搭配的商品热点，并试用快捷加购。
 2. 用 Ctrl/Cmd + K 分别搜索「香水」和 `iPhone`，进入全部结果，在目录中调整价格和评分。
-3. 在商品卡片快速预览、收藏，并进入详情切换相册。加入购物袋，观察图标和金额联动。
+3. 从商品卡片打开快速预览并接到详情，打开 PhotoSwipe 查看原图。加入购物袋，观察图片、件数与金额联动。
 4. 打开购物袋抽屉，调整数量或移除商品。进入完整购物袋并刷新，核对金额与数量。
 5. 提交一次空表单观察提示，再填写演示收货信息并下单。核对确认金额与购物袋清空。

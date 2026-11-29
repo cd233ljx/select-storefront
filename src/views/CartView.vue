@@ -39,7 +39,7 @@ const cart = useCartStore()
         <UButton
           block
           size="xl"
-          class="button-pill"
+          class="button-action"
           to="/checkout"
           trailing-icon="i-lucide-arrow-right"
           >前往模拟结算</UButton

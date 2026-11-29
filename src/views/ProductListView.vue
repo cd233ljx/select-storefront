@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import UAccordion from '@nuxt/ui/components/Accordion.vue'
 import UBreadcrumb from '@nuxt/ui/components/Breadcrumb.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
-import UIcon from '@nuxt/ui/components/Icon.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import UPagination from '@nuxt/ui/components/Pagination.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 import USlider from '@nuxt/ui/components/Slider.vue'
-import USlideover from '@nuxt/ui/components/Slideover.vue'
+import UPopover from '@nuxt/ui/components/Popover.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import type { ProductListRequest } from '@/api/products'
-import { createReusableTemplate, useDebounceFn, useMediaQuery } from '@vueuse/core'
+import { useDebounceFn, useMediaQuery } from '@vueuse/core'
 import { categories as localCategories, categoryName } from '@/utils/collections'
 import ProductSkeleton from '@/components/products/ProductSkeleton.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
@@ -23,23 +21,7 @@ import { formatYuan, toMinorUnits } from '@/utils/currency'
 
 const pageSize = 12
 const mobile = useMediaQuery('(max-width: 899px)')
-const drawer = ref(false)
-const [DefineFilters, Filters] = createReusableTemplate()
 const noFilter = '__all'
-const shortcuts = [
-  '',
-  'furniture',
-  'home-decoration',
-  'fragrances',
-  'smartphones',
-  'laptops',
-  'womens-bags',
-]
-const sections = [
-  { label: '商品分类', value: 'category', slot: 'category' },
-  { label: '演示价格', value: 'price', slot: 'price' },
-  { label: '用户评分', value: 'rating', slot: 'rating' },
-]
 const sorts = {
   'price-asc': { sortBy: 'price', order: 'asc' },
   'price-desc': { sortBy: 'price', order: 'desc' },
@@ -90,7 +72,6 @@ const priceError = ref('')
 const composing = ref(false)
 const searchDebounced = useDebounceFn(submitSearch, 320)
 
-watch(mobile, () => (drawer.value = false))
 watch(
   () => route.fullPath,
   () => {
@@ -139,7 +120,7 @@ function finishComposition(event: CompositionEvent) {
   composing.value = false
   updateSearch((event.target as HTMLInputElement).value)
 }
-function applyPrices() {
+function applyPrices(close: () => void) {
   const minimum = minPrice.value.trim()
   const maximum = maxPrice.value.trim()
   const min = priceText(minimum)
@@ -150,6 +131,7 @@ function applyPrices() {
   }
   priceError.value = ''
   changeFilters({ min, max })
+  close()
 }
 function clearFilters() {
   searchDebounced.cancel()
@@ -183,7 +165,7 @@ const categoryOptions = computed(() => {
 const categoryTitle = computed(
   () =>
     categoryOptions.value.find(({ value }) => value === filters.value.category)?.label ??
-    '全部选物',
+    '全部商品',
 )
 
 const range = computed(() => {
@@ -258,7 +240,7 @@ const chips = computed(() => {
   const { q, category, min, max, rating } = filters.value
   return [
     { key: 'q', label: q },
-    { key: 'category', label: category ? categoryTitle.value : '' },
+    { key: 'category', label: category && q ? categoryTitle.value : '' },
     { key: 'min', label: min ? '最低 ' + formatYuan(Number(min)) : '' },
     { key: 'max', label: max ? '最高 ' + formatYuan(Number(max)) : '' },
     { key: 'rating', label: rating ? rating + ' 分及以上' : '' },
@@ -267,51 +249,49 @@ const chips = computed(() => {
 </script>
 
 <template>
-  <section class="site-container shop-page catalog-page">
-    <UBreadcrumb :items="[{ label: '首页', to: '/' }, { label: '选物目录' }]" />
+  <section class="site-container shop-page catalog-page" aria-labelledby="products-heading">
+    <UBreadcrumb
+      :items="[
+        { label: '首页', to: '/' },
+        ...(filters.category
+          ? [{ label: '全部商品', to: '/products' }, { label: categoryTitle }]
+          : [{ label: '全部商品' }]),
+      ]"
+      class="catalog-breadcrumb"
+    />
     <header class="catalog-intro">
-      <h1 id="products-heading" class="page-title">{{ categoryTitle }}</h1>
-      <nav aria-label="常用商品分类" class="category-shortcuts">
-        <UButton
-          v-for="slug in shortcuts"
-          :key="slug"
-          type="button"
-          :color="filters.category === slug ? 'primary' : 'neutral'"
-          :variant="filters.category === slug ? 'soft' : 'ghost'"
-          class="min-h-9 shrink-0 rounded-full px-3.5"
-          :aria-pressed="filters.category === slug"
-          @click="changeFilters({ category: slug })"
-        >
-          {{ slug ? categoryName(slug) : '全部' }}
-        </UButton>
-      </nav>
+      <h1 id="products-heading" class="page-title">{{ filters.q ? '搜索结果' : categoryTitle }}</h1>
+      <p class="result-total caption" role="status">
+        {{ failed ? '商品加载失败' : updating ? '更新中…' : total + ' 件商品' }}
+      </p>
     </header>
 
-    <DefineFilters>
-      <UAccordion
-        type="multiple"
-        :items="sections"
-        :default-value="['category', 'price', 'rating']"
-        :ui="{ trigger: 'text-sm font-semibold', body: 'pb-4' }"
+    <div class="catalog-toolbar">
+      <USelect
+        aria-label="商品分类"
+        color="neutral"
+        :model-value="filters.category || noFilter"
+        :items="categoryOptions"
+        :loading="categoriesPending"
+        class="h-10 min-w-[79px] rounded-none bg-paper px-3 font-semibold"
+        :ui="{ content: 'rounded-none' }"
+        @update:model-value="changeFilters({ category: $event === noFilter ? '' : $event })"
       >
-        <template #category-body>
-          <UFormField label="商品分类" :ui="{ label: 'sr-only' }">
-            <USelect
-              aria-label="商品分类"
-              :model-value="filters.category || noFilter"
-              :items="categoryOptions"
-              :loading="categoriesPending"
-              class="w-full"
-              @update:model-value="changeFilters({ category: $event === noFilter ? '' : $event })"
-            />
-          </UFormField>
-          <p v-if="categoriesError && !categoryData" role="status" class="caption mt-2">
-            在线分类暂时不可用，已显示已知分类。
-            <UButton variant="link" size="sm" @click="retryCategories()">重试分类</UButton>
-          </p>
-        </template>
-        <template #price-body>
-          <form class="price-fields" @submit.prevent="applyPrices">
+        <template #default>分类</template>
+      </USelect>
+      <UPopover
+        :content="{ align: 'start', sideOffset: 7 }"
+        :ui="{ content: 'rounded-none bg-paper' }"
+      >
+        <UButton
+          color="neutral"
+          variant="outline"
+          class="filter-trigger"
+          trailing-icon="i-lucide-chevron-down"
+          >价格</UButton
+        >
+        <template #content="{ close }">
+          <form class="price-fields" @submit.prevent="applyPrices(close)">
             <USlider
               :model-value="priceSelection"
               :max="range.ceiling"
@@ -330,250 +310,170 @@ const chips = computed(() => {
               </UFormField>
             </div>
             <p v-if="priceError" role="alert" class="text-sm text-error">{{ priceError }}</p>
-            <UButton type="submit" class="button-pill" variant="outline" block>应用价格</UButton>
+            <UButton type="submit" class="button-action" block>应用价格</UButton>
           </form>
         </template>
-        <template #rating-body>
-          <UFormField label="最低评分" :ui="{ label: 'sr-only' }">
-            <USelect
-              aria-label="最低评分"
-              :model-value="filters.rating || noFilter"
-              :items="ratingOptions"
-              class="w-full"
-              @update:model-value="changeFilters({ rating: $event === noFilter ? '' : $event })"
-            />
-          </UFormField>
-        </template>
-      </UAccordion>
-    </DefineFilters>
+      </UPopover>
+      <USelect
+        aria-label="最低评分"
+        color="neutral"
+        :model-value="filters.rating || noFilter"
+        :items="ratingOptions"
+        class="h-10 min-w-[79px] rounded-none bg-paper px-3 font-semibold"
+        :ui="{ content: 'rounded-none' }"
+        @update:model-value="changeFilters({ rating: $event === noFilter ? '' : $event })"
+      >
+        <template #default>评分</template>
+      </USelect>
 
-    <div class="catalog-layout">
-      <aside v-if="!mobile" class="filter-sidebar">
-        <div class="filter-heading">
-          <h2><UIcon name="i-lucide-sliders-horizontal" /> 筛选</h2>
-          <button
-            v-if="chips.length || filters.sort"
-            type="button"
-            class="text-link"
-            @click="clearFilters"
-          >
-            清除
-          </button>
-        </div>
-        <Filters />
-      </aside>
-
-      <div class="min-w-0">
-        <div class="catalog-toolbar">
-          <form role="search" class="catalog-search" @submit.prevent="submitSearch">
-            <UInput
-              :model-value="search"
-              type="search"
-              icon="i-lucide-search"
-              placeholder="搜索商品"
-              aria-label="搜索目录商品"
-              class="w-full"
-              enterkeyhint="search"
-              maxlength="80"
-              @update:model-value="updateSearch"
-              @compositionstart="startComposition"
-              @compositionend="finishComposition"
-            />
-          </form>
-          <p class="result-total caption" role="status">
-            {{ failed ? '商品加载失败' : updating ? '更新中…' : '共 ' + total + ' 件商品' }}
-          </p>
-          <div class="catalog-actions">
-            <USlideover v-if="mobile" v-model:open="drawer" side="left" title="筛选商品">
-              <UButton variant="outline" icon="i-lucide-sliders-horizontal">筛选</UButton>
-              <template #body>
-                <div v-if="chips.length || filters.sort" class="mb-2 flex justify-end">
-                  <button type="button" class="text-link" @click="clearFilters">清除全部</button>
-                </div>
-                <Filters />
-              </template>
-              <template #footer
-                ><UButton block size="lg" class="button-pill" @click="drawer = false"
-                  >查看结果</UButton
-                ></template
-              >
-            </USlideover>
-            <UFormField label="排序" :ui="{ label: 'sr-only' }">
-              <USelect
-                aria-label="排序"
-                :model-value="filters.sort || noFilter"
-                :items="sortOptions"
-                class="w-full"
-                @update:model-value="changeFilters({ sort: $event === noFilter ? '' : $event })"
-              />
-            </UFormField>
-          </div>
-        </div>
-
-        <div v-if="chips.length" class="filter-chips">
-          <UButton
-            v-for="chip in chips"
-            :key="chip.key"
-            type="button"
-            size="sm"
-            variant="soft"
-            trailing-icon="i-lucide-x"
-            class="max-w-full rounded-full"
-            :aria-label="'清除 ' + chip.label"
-            @click="changeFilters({ [chip.key]: '' })"
-          >
-            <span class="truncate">{{ chip.label }}</span>
-          </UButton>
-        </div>
-        <ProductSkeleton v-if="updating && (!results.length || isCorrectingPage)" />
-        <UEmpty
-          v-else-if="failed"
-          class="message-state"
-          title="商品暂时无法加载"
-          description="请检查网络连接后重试。"
-          icon="i-lucide-circle-alert"
-          :actions="[{ label: '重试', onClick: () => refetch() }]"
+      <form role="search" class="catalog-search" @submit.prevent="submitSearch">
+        <UInput
+          :model-value="search"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="在目录中搜索"
+          aria-label="搜索目录商品"
+          class="w-full"
+          :ui="{ base: 'h-10 rounded-none bg-paper' }"
+          enterkeyhint="search"
+          maxlength="80"
+          @update:model-value="updateSearch"
+          @compositionstart="startComposition"
+          @compositionend="finishComposition"
         />
-        <UEmpty
-          v-else-if="!results.length"
-          class="message-state"
-          title="没有符合条件的商品"
-          description="可以试试其他关键词或调整筛选范围。"
-          icon="i-lucide-search-x"
-          :actions="[{ label: '清除筛选', onClick: clearFilters }]"
-        />
-        <template v-else>
-          <ProductGrid
-            :products="results"
-            :aria-busy="isPlaceholderData"
-            :inert="isPlaceholderData"
-          />
-          <UPagination
-            v-if="lastPage > 1"
-            :page="page"
-            :total="total"
-            :items-per-page="pageSize"
-            :to="pageLocation"
-            :sibling-count="mobile ? 0 : 1"
-            aria-label="商品分页"
-            :aria-busy="isPlaceholderData"
-            :inert="isPlaceholderData"
-            class="mt-10 flex justify-center"
-          />
-        </template>
-      </div>
+      </form>
+      <USelect
+        aria-label="排序"
+        color="neutral"
+        :model-value="filters.sort || noFilter"
+        :items="sortOptions"
+        class="h-10 min-w-[130px] rounded-none bg-paper px-3 font-semibold"
+        :ui="{ content: 'rounded-none' }"
+        @update:model-value="changeFilters({ sort: $event === noFilter ? '' : $event })"
+      />
     </div>
+
+    <p v-if="categoriesError && !categoryData" role="status" class="caption mb-3">
+      在线分类暂时不可用，已显示已知分类。
+      <UButton variant="link" size="sm" @click="retryCategories()">重试分类</UButton>
+    </p>
+
+    <div v-if="chips.length || filters.sort" class="filter-chips" aria-label="已选筛选条件">
+      <UButton
+        v-for="chip in chips"
+        :key="chip.key"
+        type="button"
+        size="sm"
+        color="neutral"
+        variant="soft"
+        trailing-icon="i-lucide-x"
+        class="max-w-full rounded-none"
+        :aria-label="'清除 ' + chip.label"
+        @click="changeFilters({ [chip.key]: '' })"
+      >
+        <span class="truncate">{{ chip.label }}</span>
+      </UButton>
+      <button type="button" class="text-link text-muted" @click="clearFilters">清除筛选</button>
+    </div>
+    <ProductSkeleton v-if="updating && (!results.length || isCorrectingPage)" />
+    <UEmpty
+      v-else-if="failed"
+      class="message-state"
+      title="商品暂时无法加载"
+      description="请检查网络连接后重试。"
+      icon="i-lucide-circle-alert"
+      :actions="[{ label: '重试', onClick: () => refetch() }]"
+    />
+    <UEmpty
+      v-else-if="!results.length"
+      class="message-state"
+      title="没有符合条件的商品"
+      description="可以试试其他关键词或调整筛选范围。"
+      icon="i-lucide-search-x"
+      :actions="[{ label: '清除筛选', onClick: clearFilters }]"
+    />
+    <template v-else>
+      <ProductGrid :products="results" :aria-busy="isPlaceholderData" :inert="isPlaceholderData" />
+      <UPagination
+        v-if="lastPage > 1"
+        :page="page"
+        :total="total"
+        :items-per-page="pageSize"
+        :to="pageLocation"
+        :sibling-count="mobile ? 0 : 1"
+        aria-label="商品分页"
+        :aria-busy="isPlaceholderData"
+        :inert="isPlaceholderData"
+        class="mt-10 flex justify-center"
+      />
+    </template>
   </section>
 </template>
 
 <style scoped>
-.catalog-page {
-  --product-columns: 3;
+.catalog-breadcrumb {
+  margin-bottom: 15px;
+}
+.catalog-breadcrumb :deep(a),
+.catalog-breadcrumb :deep(span) {
+  font-size: 12px;
 }
 .catalog-intro {
-  margin-block: 0.8rem clamp(1.3rem, 2.3vw, 2.15rem);
-  padding-block: 0.15rem 0.9rem;
-  border-bottom: 1px solid var(--ui-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--color-rule);
 }
-.category-shortcuts {
+.result-total {
+  flex: none;
+  padding-bottom: 4px;
+}
+.catalog-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.78rem;
-}
-.catalog-layout {
-  display: grid;
-  grid-template-columns: clamp(12rem, 17vw, 15.25rem) minmax(0, 1fr);
-  gap: clamp(1.2rem, 3.3vw, 3.4rem);
-  align-items: start;
-}
-.filter-sidebar {
-  padding: 1.1rem 1rem 0.55rem;
-  background: var(--color-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 0.75rem;
-  position: sticky;
-  top: calc(var(--header-height) + 1rem);
-}
-.filter-heading {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  border-bottom: 1px solid var(--ui-border);
-  padding-bottom: 0.9rem;
+  gap: 8px;
+  margin-block: 12px 17px;
 }
-.filter-heading h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 700;
+.filter-trigger {
+  min-width: 79px;
+  min-height: 40px;
+  border-radius: 0;
+  background: var(--color-paper);
+  font-weight: 620;
+  white-space: nowrap;
+}
+.catalog-search {
+  width: clamp(10rem, 17vw, 13.75rem);
+  margin-inline-start: auto;
 }
 .price-fields {
   display: grid;
-  gap: 0.75rem;
-  padding-top: 0.35rem;
+  gap: 0.9rem;
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 1rem;
 }
 .price-inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 .price-inputs :deep(label) {
-  font-size: 0.73rem;
-}
-.catalog-toolbar {
-  display: grid;
-  grid-template-columns: minmax(8.5rem, 17rem) 1fr auto;
-  align-items: center;
-  gap: 0.8rem;
-  margin-bottom: 0.95rem;
-}
-.catalog-actions {
-  display: flex;
-  justify-content: end;
-  align-items: center;
-  gap: 0.42rem;
-}
-.result-total {
-  justify-self: end;
+  font-size: 0.76rem;
 }
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.46rem;
-  margin-bottom: 0.9rem;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 17px;
 }
-@media (min-width: 1480px) {
-  .catalog-page {
-    --product-columns: 4;
-  }
-}
-@media (max-width: 899px) {
-  .catalog-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 600px) {
-  .category-shortcuts {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0.75rem -0.4rem -0.4rem;
-    padding: 0.25rem 0.4rem 0.5rem;
-  }
-  .catalog-toolbar {
-    grid-template-columns: 1fr auto;
-    gap: 0.6rem;
-  }
+@media (max-width: 650px) {
   .catalog-search {
-    grid-column: 1 / -1;
-  }
-  .result-total {
-    justify-self: start;
-    font-size: 0.76rem;
-  }
-  .catalog-actions :deep(button) {
-    white-space: nowrap;
+    order: 2;
+    width: 100%;
   }
 }
 </style>

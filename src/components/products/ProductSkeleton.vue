@@ -23,8 +23,11 @@ defineProps<{ rail?: boolean }>()
 <style scoped>
 .skeleton-photo {
   aspect-ratio: 1.13;
-  border-radius: 0.75rem;
+  border-radius: 0;
   background: var(--stage);
+}
+.skeleton-rail .skeleton-photo {
+  aspect-ratio: 1.86;
 }
 @media (max-width: 540px) {
   .skeleton-photo {

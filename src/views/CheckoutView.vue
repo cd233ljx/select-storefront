@@ -98,7 +98,7 @@ async function focusError(event: FormErrorEvent) {
       <h1 ref="heading" tabindex="-1">模拟下单成功</h1>
       <p>本次模拟共提交 {{ receipt.quantity }} 件商品，未产生扣款。</p>
       <strong class="money">{{ formatFen(receipt.total) }}</strong>
-      <UButton to="/products" size="lg" class="button-pill" trailing-icon="i-lucide-arrow-right"
+      <UButton to="/products" size="lg" class="button-action" trailing-icon="i-lucide-arrow-right"
         >继续选物</UButton
       >
     </motion.div>
@@ -217,7 +217,7 @@ async function focusError(event: FormErrorEvent) {
           block
           type="submit"
           size="xl"
-          class="button-pill"
+          class="button-action"
           trailing-icon="i-lucide-arrow-right"
           >提交模拟订单</UButton
         >
@@ -233,7 +233,7 @@ async function focusError(event: FormErrorEvent) {
   gap: 1.15rem;
   padding: clamp(1rem, 3vw, 2.1rem);
   border: 1px solid var(--color-rule);
-  border-radius: 0.85rem;
+  border-radius: 0;
   background: var(--color-surface);
 }
 .checkout-fields h2 {
@@ -263,7 +263,7 @@ async function focusError(event: FormErrorEvent) {
 }
 .checkout-lines img {
   border-radius: 0.45rem;
-  background: #fcf6f0;
+  background: var(--ui-bg-muted);
   width: 3rem;
   height: 3rem;
   object-fit: contain;

@@ -15,9 +15,9 @@ const saved = computed(() => wishlist.contains(props.product.id))
 <template>
   <UButton
     type="button"
-    :color="saved ? 'primary' : 'neutral'"
-    :variant="saved ? 'soft' : 'outline'"
-    class="favorite size-11 justify-center rounded-full bg-elevated p-0"
+    color="neutral"
+    variant="outline"
+    class="favorite size-11 justify-center rounded-none bg-paper p-0"
     :aria-label="(saved ? '取消收藏 ' : '收藏 ') + productName(product)"
     :aria-pressed="saved"
     @click="wishlist.toggle(product)"
@@ -35,7 +35,7 @@ const saved = computed(() => wishlist.contains(props.product.id))
 
 <style scoped>
 .favorite[aria-pressed='true'] {
-  background: var(--soft-wine);
+  background: var(--color-accent);
 }
 .favorite[aria-pressed='true'] :deep(svg) {
   fill: currentColor;

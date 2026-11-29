@@ -50,7 +50,7 @@ const focusEvents = useDialogFocus(() => bagOpen.value, '[data-bag]')
           v-if="cart.items.length"
           block
           size="xl"
-          class="button-pill"
+          class="button-action"
           to="/checkout"
           trailing-icon="i-lucide-arrow-right"
           @click="bagOpen = false"

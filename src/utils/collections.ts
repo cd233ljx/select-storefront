@@ -88,4 +88,4 @@ export function categoryRoute(category: string) {
   return { name: 'products', query: { category } }
 }
 
-export const picks = [47, 6, 14, 94, 173, 101, 46, 12]
+export const picks = [47, 6, 101, 94, 173, 46, 12, 14]

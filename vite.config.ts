@@ -10,18 +10,18 @@ export default defineConfig({
       colorMode: false,
       icon: { clientBundle: { scan: { globInclude: ['src/**/*.{vue,ts}'] } } },
       ui: {
-        colors: { neutral: 'stone' },
+        colors: { neutral: 'zinc' },
         modal: {
           slots: {
-            content: 'rounded-xl',
+            content: 'rounded-none',
             header: 'min-h-14 border-b border-default px-5 py-3 sm:px-6 sm:py-3.5',
             title: 'text-base font-bold',
           },
-          variants: { overlay: { true: { overlay: 'bg-[#251718]/50 backdrop-blur-[2px]' } } },
+          variants: { overlay: { true: { overlay: 'bg-ink/48' } } },
         },
         slideover: {
           slots: {
-            overlay: 'bg-[#251718]/50 backdrop-blur-[2px]',
+            overlay: 'bg-ink/48',
             header: 'min-h-14 border-b border-default px-5 py-3 sm:px-6 sm:py-3.5',
             title: 'text-base font-bold',
             footer: 'border-t border-default bg-muted',

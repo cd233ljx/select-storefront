@@ -1,254 +1,475 @@
 <script setup lang="ts">
+import NumberFlow from '@number-flow/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UCarousel from '@nuxt/ui/components/Carousel.vue'
-import { useReducedMotion } from 'motion-v'
-import { ref } from 'vue'
+import UIcon from '@nuxt/ui/components/Icon.vue'
+import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
+import { computed, ref, useTemplateRef } from 'vue'
+import type { ProductSummary } from '@/api/products'
+import chair from '@/assets/retail/saarinen-chair.webp'
+import phone from '@/assets/retail/iphone-13-pro.webp'
+import scent from '@/assets/retail/coco-noir.webp'
+import ProductImage from '@/components/products/ProductImage.vue'
 import { categoryRoute } from '@/utils/collections'
-import living from '@/assets/editorial/living-edit.webp'
-import livingMobile from '@/assets/editorial/living-edit-mobile.webp'
-import fragrance from '@/assets/editorial/fragrance-edit.webp'
-import desk from '@/assets/editorial/desk-edit.webp'
+import { cnyFormat, currencyLocale, formatPrice, priceToFen } from '@/utils/currency'
+import { productName } from '@/utils/productLocale'
+
+const props = defineProps<{ inventory: ReadonlyMap<number, ProductSummary> }>()
 
 const features = [
   {
     key: 'living',
+    productId: 14,
+    coverId: 13,
+    photo: chair,
+    title: 'Knoll Saarinen Executive Conference Chair',
     category: 'furniture',
-    label: '家居特辑',
-    photo: living,
-    narrowPhoto: livingMobile,
-    lines: ['把喜欢的', '带回生活。'],
-    description: '从一把椅子到一盏灯，挑几件愿意每天相处的家居好物。',
-    action: '探索家居选物',
+    label: '家居家具',
+    lines: ['家居', '陈列'],
+    note: '座椅、边桌与照明',
+    action: '选购家具',
+  },
+  {
+    key: 'digital',
+    productId: 123,
+    coverId: 106,
+    photo: phone,
+    title: 'iPhone 13 Pro',
+    category: 'smartphones',
+    label: '数码设备',
+    lines: ['日常', '数码'],
+    note: '手机、耳机与配件',
+    action: '选购手机',
   },
   {
     key: 'fragrance',
+    productId: 7,
+    coverId: 8,
+    photo: scent,
+    title: 'Chanel Coco Noir Eau De',
     category: 'fragrances',
-    label: '气味特辑',
-    photo: fragrance,
-    lines: ['循着香气，', '找到自己。'],
-    description: '从清爽的柑橘到馥郁的花香，挑一款想留在身边的气味。',
-    action: '浏览香水',
-  },
-  {
-    key: 'desk',
-    category: 'laptops',
-    label: '桌面特辑',
-    photo: desk,
-    lines: ['桌面有序，', '专注当下。'],
-    description: '从移动办公到居家桌面，为常用设备留出刚好的位置。',
-    action: '浏览笔记本电脑',
+    label: '美妆香氛',
+    lines: ['日常', '香氛'],
+    note: '花香、果香与木质香',
+    action: '选购香水',
   },
 ]
 const active = ref(0)
+const carousel = useTemplateRef('carousel')
 const reduced = useReducedMotion()
-const arrow = (label: string) => ({
-  'aria-label': label,
-  size: 'lg' as const,
-  class:
-    'size-10 rounded-full bg-ink/65 text-white ring-white/40 hover:bg-white hover:text-ink focus-visible:outline-white',
-})
+const feature = computed(() => features[active.value]!)
+const product = computed(() => props.inventory.get(feature.value.productId))
+const heroPrice = computed(() => (product.value ? priceToFen(product.value.price) / 100 : 0))
+const revealEase: [number, number, number, number] = [0.22, 1, 0.36, 1]
+const priceTiming = { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+
+function goTo(index: number) {
+  carousel.value?.emblaApi?.scrollTo(index, reduced.value)
+}
+
+function step(offset: number) {
+  goTo((active.value + offset + features.length) % features.length)
+}
+
+function onSelect(index: number) {
+  if (!features[index] || index === active.value) return
+  active.value = index
+}
+
+function featurePhoto(item: (typeof features)[number]) {
+  const current = props.inventory.get(item.productId)
+  if (current && current.title !== item.title) return current.thumbnail
+  return item.photo
+}
 </script>
 
 <template>
-  <section class="site-container hero-shell" :data-feature="features[active]?.key">
-    <UCarousel
-      v-slot="{ item, index }"
-      :items="features"
-      loop
-      arrows
-      dots
-      :fade="!reduced"
-      :duration="reduced ? 0 : 25"
-      :prev="arrow('上一个专题')"
-      :next="arrow('下一个专题')"
-      prev-icon="i-lucide-arrow-left"
-      next-icon="i-lucide-arrow-right"
-      aria-label="生活方式专题"
-      :ui="{
-        viewport: 'rounded-2xl bg-[#251913]',
-        container: 'ms-0',
-        item: 'ps-0',
-        controls: 'hero-controls',
-        arrows: 'flex gap-2 max-md:hidden',
-        prev: 'static translate-none',
-        next: 'static translate-none',
-        dots: 'static inset-auto gap-0',
-        dot: 'hero-dot focus-visible:outline-white',
-      }"
-      @select="active = $event"
-    >
-      <article class="hero-slide" :inert="index !== active" :aria-hidden="index !== active">
-        <picture>
-          <source v-if="item.narrowPhoto" media="(max-width: 600px)" :srcset="item.narrowPhoto" />
-          <img
-            :src="item.photo"
-            alt=""
-            :fetchpriority="index === 0 ? 'high' : 'auto'"
-            width="1672"
-            height="941"
+  <section class="retail-stage" :data-stage-theme="feature.key" aria-label="本周陈列">
+    <div class="hero-copy">
+      <p class="hero-kicker">本周陈列</p>
+      <h1 class="hero-title">
+        <span class="sr-only">{{ feature.lines.join('') }}</span>
+        <span
+          v-for="(line, index) in feature.lines"
+          :key="index"
+          class="title-window"
+          aria-hidden="true"
+        >
+          <AnimatePresence :initial="false">
+            <motion.span
+              :key="line"
+              class="hero-title-layer"
+              :initial="reduced ? false : { y: '108%' }"
+              :animate="{ y: '0%' }"
+              :exit="{ y: '-108%' }"
+              :transition="{ duration: 0.5, delay: index * 0.055, ease: revealEase }"
+              >{{ line }}</motion.span
+            >
+          </AnimatePresence>
+        </span>
+      </h1>
+      <p class="hero-note">{{ feature.note }}</p>
+      <UButton
+        :to="categoryRoute(feature.category)"
+        trailing-icon="i-lucide-arrow-up-right"
+        class="button-action hero-action"
+        >{{ feature.action }}</UButton
+      >
+    </div>
+
+    <div class="hero-media">
+      <div class="hero-window">
+        <UCarousel
+          ref="carousel"
+          v-slot="{ item, index }"
+          :items="features"
+          loop
+          :watch-focus="false"
+          :duration="reduced ? 0 : 31"
+          class="h-full"
+          aria-label="拖动或使用方向键切换商品陈列"
+          :ui="{ viewport: 'h-full', container: 'ms-0 h-full', item: 'ps-0 h-full' }"
+          @select="onSelect"
+        >
+          <div class="hero-slide" :data-slide="item.key" :aria-hidden="index !== active">
+            <motion.div
+              class="hero-object"
+              :initial="false"
+              :animate="reduced || index === active ? { scale: 1, y: 0 } : { scale: 0.925, y: 15 }"
+              :transition="{ duration: 0.56, ease: revealEase }"
+            >
+              <ProductImage
+                :src="featurePhoto(item)"
+                :alt="
+                  inventory.get(item.productId) ? productName(inventory.get(item.productId)!) : ''
+                "
+                :fetchpriority="index === 0 ? 'high' : 'auto'"
+                width="1000"
+                height="1000"
+                draggable="false"
+              />
+            </motion.div>
+          </div>
+        </UCarousel>
+      </div>
+      <RouterLink
+        v-if="product"
+        class="hero-caption"
+        :to="{ name: 'product', params: { id: product.id } }"
+      >
+        <span class="hero-caption-name">
+          <span class="sr-only">{{ productName(product) }}</span>
+          <span class="hero-name-window" aria-hidden="true">
+            <AnimatePresence :initial="false">
+              <motion.span
+                :key="product.id"
+                class="hero-name-layer truncate"
+                :initial="reduced ? false : { y: '100%' }"
+                :animate="{ y: '0%' }"
+                :exit="{ y: '-100%' }"
+                :transition="{ duration: 0.29, ease: revealEase }"
+                >{{ productName(product) }}</motion.span
+              >
+            </AnimatePresence>
+          </span>
+          <UIcon name="i-lucide-arrow-up-right" />
+        </span>
+        <strong class="money hero-price" aria-hidden="true">
+          <NumberFlow
+            :value="heroPrice"
+            :locales="currencyLocale"
+            :format="cnyFormat"
+            :animated="!reduced"
+            :transform-timing="priceTiming"
+            :opacity-timing="{ duration: 170 }"
           />
-        </picture>
-        <div class="hero-copy">
-          <p class="hero-label">{{ item.label }}</p>
-          <component :is="index === active ? 'h1' : 'p'" class="hero-title">
-            <span v-for="line in item.lines" :key="line" class="block">{{ line }}</span>
-          </component>
-          <p class="hero-description">{{ item.description }}</p>
+        </strong>
+        <span class="sr-only">{{ formatPrice(product.price) }}</span>
+      </RouterLink>
+      <div v-else class="hero-caption">
+        <span>{{ feature.label }}</span>
+      </div>
+    </div>
+
+    <div class="hero-rail" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
+      <p class="hero-index">切换陈列</p>
+      <button
+        v-for="(item, index) in features"
+        :key="item.key"
+        type="button"
+        class="hero-option"
+        :aria-pressed="active === index"
+        @click="goTo(index)"
+      >
+        <ProductImage
+          v-if="inventory.has(item.coverId)"
+          :src="inventory.get(item.coverId)?.thumbnail"
+          alt=""
+          width="52"
+          height="52"
+        />
+        <span v-else class="hero-option-placeholder" aria-hidden="true"></span>
+        <span>{{ item.label }}</span>
+        <UIcon name="i-lucide-chevron-right" />
+      </button>
+      <div class="hero-nav">
+        <span class="money" aria-live="polite">{{ String(active + 1).padStart(2, '0') }} / 03</span>
+        <div class="flex">
           <UButton
-            :to="categoryRoute(item.category)"
-            size="xl"
             color="neutral"
-            variant="solid"
-            trailing-icon="i-lucide-arrow-up-right"
-            class="hero-cta rounded-full"
-          >
-            {{ item.action }}
-          </UButton>
+            variant="outline"
+            class="hero-arrow"
+            icon="i-lucide-arrow-left"
+            aria-label="上一个陈列"
+            @click="step(-1)"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            class="hero-arrow"
+            icon="i-lucide-arrow-right"
+            aria-label="下一个陈列"
+            @click="step(1)"
+          />
         </div>
-      </article>
-    </UCarousel>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.hero-shell {
-  padding-top: clamp(0.65rem, 1.45vw, 1.5rem);
-}
-
-.hero-slide {
-  isolation: isolate;
-  position: relative;
+.retail-stage {
+  --hero-surface: #e9ece6;
+  --hero-floor: #dfe4db;
+  margin-top: 22px;
   display: grid;
-  align-items: center;
-  min-height: clamp(29rem, 38.5vw, 40rem);
-  padding: 3.2rem clamp(1.4rem, 5.6vw, 6rem) 4.75rem;
-  color: #fff7ef;
+  grid-template-columns: 30% minmax(0, 1fr) 19%;
+  border-block: 1px solid var(--color-rule);
+  min-height: clamp(386px, 30.8vw, 500px);
 }
-
-.hero-slide img,
-.hero-slide::before {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.retail-stage[data-stage-theme='digital'] {
+  --hero-surface: #e2eaf0;
+  --hero-floor: #d6e2ed;
 }
-
-.hero-slide img {
-  z-index: -2;
-  object-fit: cover;
-  object-position: center 55%;
+.retail-stage[data-stage-theme='fragrance'] {
+  --hero-surface: #eee9ed;
+  --hero-floor: #e3dae2;
 }
-
-.hero-slide::before {
-  z-index: -1;
-  content: '';
-  background:
-    linear-gradient(90deg, #21130ed9, #21130e72 38%, #21130e08 68%),
-    linear-gradient(0deg, #21130e63, transparent 21%);
-}
-
 .hero-copy {
-  width: min(34rem, 100%);
-}
-
-.hero-slide[aria-hidden='true'] .hero-copy {
-  visibility: hidden;
-}
-
-.hero-label {
-  margin-bottom: 1.05rem;
-  color: #f6d9c5;
-  font-size: 0.85rem;
-  font-weight: 630;
-  letter-spacing: 0.12em;
-}
-
-.hero-title {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: clamp(3.65rem, 5.15vw, 5.8rem);
-  line-height: 1.21;
-}
-
-.hero-description {
-  width: min(25rem, 100%);
-  margin: 1.15rem 0 1.5rem;
-  line-height: 1.75;
-  color: #f5e6da;
-  text-wrap: pretty;
-}
-
-.hero-cta {
-  gap: 1.25rem;
-  min-height: 2.85rem;
-  padding-inline: 1.2rem;
-  color: #3e271f;
-  background: #fffcf5;
-}
-
-.hero-cta:hover {
-  background: #f2e4d5;
-}
-
-.hero-cta:focus-visible {
-  outline-color: white;
-}
-
-.hero-shell :deep(.hero-controls) {
-  position: absolute;
-  inset: auto clamp(1rem, 2.5vw, 2.5rem) 1.2rem;
   display: flex;
-  flex-direction: row-reverse;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  padding: 20px clamp(16px, 2.5vw, 37px) 22px 0;
+}
+.hero-kicker {
+  display: flex;
   align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.hero-kicker::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: var(--color-accent);
+}
+.hero-title {
+  display: grid;
+  margin-top: 19px;
+  font-size: clamp(58px, 6.35vw, 108px);
+  font-weight: 750;
+  letter-spacing: -0.084em;
+  line-height: 0.99;
+}
+.title-window {
+  display: grid;
+  overflow: hidden;
+  padding: 0 0.1em 0.08em 0;
+}
+.hero-title-layer {
+  grid-area: 1 / 1;
   pointer-events: none;
 }
-
-.hero-shell :deep(.hero-controls button) {
-  pointer-events: auto;
+.hero-note {
+  margin: 16px 0 22px;
+  color: var(--ui-text-muted);
+  font-size: 15px;
 }
-
-.hero-shell :deep(.hero-dot) {
+.hero-action {
+  gap: 24px;
+  padding-inline: 15px;
+  font-size: 14px;
+}
+.hero-media {
   display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2.5rem;
+  grid-template-rows: minmax(0, 1fr) 48px;
+  min-width: 0;
+}
+.hero-window {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  background-color: var(--hero-surface);
+  transition: background-color 420ms var(--ease-out);
+}
+.hero-window::before {
+  content: '';
+  position: absolute;
+  inset: 77.5% 0 0;
+  z-index: -1;
+  background-color: var(--hero-floor);
+  transition: background-color 420ms var(--ease-out);
+}
+.hero-slide {
+  position: relative;
+  height: 100%;
+  min-height: 12rem;
+}
+.hero-object {
+  position: absolute;
+  inset: 8px 0 0;
+  height: calc(100% + 12px);
+  pointer-events: none;
+}
+.hero-object img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hero-slide[data-slide='digital'] img {
+  transform: translateY(-7%) scale(1.12);
+}
+.hero-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 19px;
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-rule);
+  font-size: 14px;
+  font-weight: 650;
+}
+.hero-caption-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.hero-name-window {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+}
+.hero-name-layer {
+  grid-area: 1 / 1;
+}
+.hero-caption-name > :last-child {
+  flex: none;
+  color: var(--ui-text-muted);
+}
+a.hero-caption:hover .hero-caption-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hero-price {
+  font-size: clamp(1rem, 1.4vw, 1.31rem);
+  font-weight: 760;
+  letter-spacing: -0.034em;
+  white-space: nowrap;
+}
+.hero-rail {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--color-rule);
+}
+.hero-index {
+  padding: 20px 16px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-text-muted);
+}
+.hero-option {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  min-height: 79px;
+  border-top: 1px solid var(--color-rule);
+  padding: 8px 15px;
+  font-size: 14px;
+  font-weight: 660;
+  transition: background-color 180ms;
+}
+.hero-option:last-of-type {
+  border-bottom: 1px solid var(--color-rule);
+}
+.hero-option[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--color-ink);
+  background: var(--color-accent);
+}
+.hero-option:not([aria-pressed='true']):hover {
+  background: var(--ui-bg-muted);
+}
+.hero-option img {
+  width: 100%;
+  height: 52px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.hero-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 11px 13px;
+  font-size: 12px;
+  font-weight: 620;
+}
+.hero-arrow {
+  min-height: 36px;
+  width: 36px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
   background: transparent;
 }
-
-.hero-shell :deep(.hero-dot::before) {
-  content: '';
-  width: 0.42rem;
-  height: 0.42rem;
-  background: #fff9f2;
-  border-radius: 99px;
-  opacity: 0.65;
-  transition:
-    width 200ms,
-    opacity 200ms;
+@media (max-width: 1150px) {
+  .retail-stage {
+    grid-template-columns: 28% minmax(0, 1fr) 21%;
+  }
+  .hero-option {
+    grid-template-columns: 41px minmax(0, 1fr) auto;
+    padding-inline: 9px;
+    gap: 7px;
+  }
+  .hero-option img {
+    height: 42px;
+  }
+  .hero-caption {
+    padding-inline: 12px;
+  }
 }
-
-.hero-shell :deep(.hero-dot[aria-selected='true']::before) {
-  width: 1.2rem;
-  opacity: 1;
-}
-
 @media (max-width: 767px) {
-  .hero-slide {
-    min-height: min(36rem, 69svh);
-    align-items: end;
+  .retail-stage {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .hero-slide::before {
-    background: linear-gradient(0deg, #21130efa, #21130e95 47%, transparent 90%);
-  }
-  .hero-slide img {
-    object-position: 62% 50%;
+  .hero-copy {
+    padding-block: 1rem;
   }
   .hero-title {
-    font-size: clamp(2.55rem, 10.5vw, 4rem);
+    display: flex;
+    font-size: 2.5rem;
   }
-  .hero-description {
-    font-size: 0.9rem;
+  .hero-media {
+    min-height: 18rem;
+  }
+  .hero-rail {
+    border-left: 1px solid var(--color-rule);
   }
 }
 </style>

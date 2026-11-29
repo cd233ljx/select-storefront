@@ -7,18 +7,13 @@ import SiteFooter from '@/components/layout/SiteFooter.vue'
 import BagDrawer from '@/components/cart/BagDrawer.vue'
 import SpotlightSearch from '@/components/layout/SpotlightSearch.vue'
 import QuickView from '@/components/products/QuickView.vue'
-import { bagOpen, searchOpen, preview } from '@/composables/useShopping'
+import { bagOpen, detailPhoto, searchOpen, preview } from '@/composables/useShopping'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
-import { MotionConfig, useReducedMotion } from 'motion-v'
+import { LayoutGroup, MotionConfig, useReducedMotion } from 'motion-v'
 
 const { currentRoute } = useRouter()
 const main = useTemplateRef<HTMLElement>('main')
 const reduced = useReducedMotion()
-
-// Remove the old page before the router measures the next scroll position.
-function leavePage(_element: Element, done: () => void) {
-  done()
-}
 
 watch(
   currentRoute,
@@ -26,6 +21,9 @@ watch(
     bagOpen.value = false
     searchOpen.value = false
     preview.value = null
+    if (route.name !== 'product' || Number(route.params.id) !== detailPhoto.value?.product.id) {
+      detailPhoto.value = null
+    }
     if (previousRoute !== START_LOCATION && route.path !== previousRoute.path) {
       main.value?.focus({ preventScroll: true })
     }
@@ -47,24 +45,29 @@ watch(
     }"
   >
     <MotionConfig reduced-motion="user" :skip-animations="reduced">
-      <div class="flex min-h-dvh flex-col">
-        <a
-          href="#main-content"
-          class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-md focus:bg-inverted focus:px-4 focus:py-2 focus:text-inverted"
-        >
-          跳到主要内容
-        </a>
-        <SiteHeader />
-        <main id="main-content" ref="main" tabindex="-1" class="flex flex-1 flex-col outline-none">
-          <RouterView v-slot="{ Component }">
-            <Transition name="page" @leave="leavePage"><component :is="Component" /></Transition>
-          </RouterView>
-        </main>
-        <SiteFooter />
-        <BagDrawer />
-        <SpotlightSearch />
-        <QuickView />
-      </div>
+      <LayoutGroup>
+        <div class="flex min-h-dvh flex-col">
+          <a
+            href="#main-content"
+            class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-md focus:bg-inverted focus:px-4 focus:py-2 focus:text-inverted"
+          >
+            跳到主要内容
+          </a>
+          <SiteHeader />
+          <main
+            id="main-content"
+            ref="main"
+            tabindex="-1"
+            class="flex flex-1 flex-col outline-none"
+          >
+            <RouterView />
+          </main>
+          <SiteFooter />
+          <BagDrawer />
+          <SpotlightSearch />
+          <QuickView />
+        </div>
+      </LayoutGroup>
     </MotionConfig>
   </UApp>
 </template>

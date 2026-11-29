@@ -13,7 +13,7 @@ const timing = { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
   >
     <span>合计</span>
     <strong
-      class="money whitespace-nowrap text-[clamp(1.4rem,2.4vw,2rem)] leading-none text-primary"
+      class="money whitespace-nowrap text-[clamp(1.4rem,2.4vw,2rem)] leading-none text-ink"
       aria-hidden="true"
     >
       <NumberFlow

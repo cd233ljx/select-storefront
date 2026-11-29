@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
-import UBadge from '@nuxt/ui/components/Badge.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import UBreadcrumb from '@nuxt/ui/components/Breadcrumb.vue'
 import UAccordion from '@nuxt/ui/components/Accordion.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
-import { useShopping, bagOpen } from '@/composables/useShopping'
+import { bagOpen, detailPhoto, useShopping } from '@/composables/useShopping'
 import FavoriteButton from '@/components/products/FavoriteButton.vue'
 import { categoryName, categoryRoute } from '@/utils/collections'
 import { useQuery } from '@tanstack/vue-query'
+import { motion } from 'motion-v'
 import { isAxiosError } from 'axios'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { getProduct } from '@/api/products'
+import ProductImage from '@/components/products/ProductImage.vue'
 import ProductGallery from '@/components/products/ProductGallery.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
 import ProductSkeleton from '@/components/products/ProductSkeleton.vue'
@@ -53,7 +54,7 @@ const notFound = computed(() => isAxiosError(error.value) && error.value.respons
 const name = computed(() => (product.value ? productName(product.value) : '商品详情'))
 const crumbs = computed(() => [
   { label: '首页', to: '/' },
-  { label: '全部选物', to: '/products' },
+  { label: '全部商品', to: '/products' },
   ...(product.value
     ? [
         { label: categoryName(product.value.category), to: categoryRoute(product.value.category) },
@@ -61,6 +62,9 @@ const crumbs = computed(() => [
       ]
     : []),
 ])
+const incoming = computed(() =>
+  detailPhoto.value?.product.id === Number(props.id) ? detailPhoto.value : null,
+)
 const inCart = computed(() => cart.items.find(({ id }) => id === product.value?.id)?.quantity ?? 0)
 const available = computed(() => Math.max(0, (product.value?.stock ?? 0) - inCart.value))
 watch(
@@ -92,8 +96,8 @@ const related = computed(
   () => relatedPage.value?.products.filter(({ id }) => id !== product.value?.id).slice(0, 4) ?? [],
 )
 const panels = [
-  { label: '商品规格', value: 'specs', slot: 'specs', icon: 'i-lucide-box' },
-  { label: '配送与售后', value: 'service', slot: 'service', icon: 'i-lucide-truck' },
+  { label: '商品规格', value: 'specs', slot: 'specs' },
+  { label: '配送与售后', value: 'service', slot: 'service' },
 ] as const
 function formatDate(value: string) {
   const date = new Date(value)
@@ -118,7 +122,15 @@ function formatDate(value: string) {
       "
     />
     <div v-else-if="isPending" class="detail-grid" role="status" aria-label="正在加载商品详情">
-      <USkeleton class="aspect-square rounded-xl" />
+      <motion.div
+        v-if="incoming"
+        class="product-stage detail-placeholder"
+        :layout-id="incoming.photoKey"
+        :transition="{ layout: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }"
+      >
+        <ProductImage :src="incoming.product.thumbnail" alt="" width="480" height="480" />
+      </motion.div>
+      <USkeleton v-else class="aspect-[1.16] rounded-none" />
       <div class="grid gap-4">
         <USkeleton class="h-10 w-5/6" /><USkeleton class="h-8 w-1/4" /><USkeleton
           class="h-24 w-full"
@@ -133,7 +145,7 @@ function formatDate(value: string) {
             <ProductGallery
               :key="product.id"
               :title="name"
-              :category="product.category"
+              :photo-key="incoming?.photoKey"
               :images="product.images"
               :thumbnail="product.thumbnail"
             />
@@ -143,7 +155,6 @@ function formatDate(value: string) {
             <UAccordion
               type="multiple"
               :items="[...panels]"
-              :default-value="['specs', 'service']"
               :ui="{ trigger: 'detail-accordion-trigger text-base font-semibold', body: 'pb-5' }"
             >
               <template #specs-body>
@@ -222,17 +233,14 @@ function formatDate(value: string) {
           </div>
           <div class="buy-price">
             <strong class="money">{{ formatPrice(product.price) }}</strong>
-            <UBadge
+            <span class="store-note">人民币演示价格</span>
+            <span
               v-if="product.discountPercentage && product.discountPercentage > 0"
-              color="neutral"
-              variant="soft"
-              class="text-toned"
+              class="buy-discount"
               title="目录标注的折扣比例。演示结算按商品标价换算。"
-              >目录折扣 {{ product.discountPercentage }}%</UBadge
+              >目录折扣 {{ product.discountPercentage }}%</span
             >
           </div>
-          <p class="store-note">人民币演示价格</p>
-          <p class="product-description">{{ productDescription(product) }}</p>
           <div class="buy-actions">
             <p class="buy-stock caption" role="status">
               <span
@@ -241,9 +249,15 @@ function formatDate(value: string) {
                   'is-out': !product.stock,
                   'is-low': product.availabilityStatus === 'Low Stock',
                 }"
-                >{{ stockLabel(product.stock, product.availabilityStatus) }}</span
+                >{{
+                  product.stock && product.availabilityStatus !== 'Low Stock'
+                    ? '库存 ' + product.stock + ' 件'
+                    : stockLabel(product.stock, product.availabilityStatus)
+                }}</span
               >
-              <span v-if="product.stock"> · 库存 {{ product.stock }} 件</span>
+              <span v-if="product.stock && product.availabilityStatus === 'Low Stock'">
+                · 剩余 {{ product.stock }} 件
+              </span>
               <span v-if="inCart"> · 已加购 {{ inCart }} 件</span>
               <span v-if="product.stock && !available"> · 已达库存上限</span>
             </p>
@@ -256,18 +270,19 @@ function formatDate(value: string) {
               />
               <UButton
                 size="xl"
-                class="button-pill inline-add"
+                class="button-action inline-add"
                 icon="i-lucide-shopping-bag"
                 :disabled="!available"
                 @click="addToCart"
                 >加入购物袋</UButton
               >
-              <FavoriteButton :product="product" />
+              <FavoriteButton :product="product" class="buy-favorite" />
             </div>
             <button v-if="inCart" type="button" class="text-link" @click="bagOpen = true">
               查看购物袋 <UIcon name="i-lucide-arrow-right" />
             </button>
           </div>
+          <p class="product-description">{{ productDescription(product) }}</p>
           <p class="buy-shipping">
             <UIcon name="i-lucide-truck" /> {{ serviceLabel(product.shippingInformation) }}
           </p>
@@ -276,7 +291,7 @@ function formatDate(value: string) {
 
       <section class="related-section" aria-labelledby="related-heading">
         <div class="related-head">
-          <h2 id="related-heading" class="section-title">同类选物</h2>
+          <h2 id="related-heading" class="section-title">同类推荐</h2>
           <RouterLink class="text-link" :to="categoryRoute(product.category)"
             >浏览此分类 <UIcon name="i-lucide-arrow-up-right"
           /></RouterLink>
@@ -298,7 +313,7 @@ function formatDate(value: string) {
         </div>
         <UButton
           size="lg"
-          class="button-pill"
+          class="button-action"
           icon="i-lucide-shopping-bag"
           :disabled="!available"
           @click="addToCart"
@@ -311,7 +326,7 @@ function formatDate(value: string) {
 
 <style scoped>
 .detail-breadcrumb {
-  margin-bottom: clamp(1rem, 2.8vw, 2rem);
+  margin-bottom: 15px;
   overflow: hidden;
 }
 .detail-breadcrumb :deep(ol) {
@@ -323,6 +338,10 @@ function formatDate(value: string) {
 .detail-breadcrumb :deep(li:last-child) {
   min-width: 0;
 }
+.detail-breadcrumb :deep(a),
+.detail-breadcrumb :deep(li span) {
+  font-size: 12px;
+}
 .detail-breadcrumb :deep(li:last-child span) {
   display: block;
   overflow: hidden;
@@ -331,90 +350,127 @@ function formatDate(value: string) {
 }
 .detail-grid {
   display: grid;
-  grid-template-columns: 1.17fr 0.83fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(1.6rem, 3.75vw, 4.5rem);
+  gap: clamp(28px, 4.6vw, 67px);
 }
 .detail-main {
   min-width: 0;
 }
+.detail-placeholder {
+  aspect-ratio: 1.16;
+  display: grid;
+  place-items: center;
+}
+.detail-placeholder img {
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
 .buy-panel {
   position: sticky;
-  top: calc(var(--header-height) + 1.4rem);
-  border: 1px solid var(--ui-border);
-  background: var(--color-surface);
-  border-radius: 0.85rem;
-  padding: clamp(1.22rem, 2.65vw, 2.6rem);
+  top: calc(var(--header-height) + 1.25rem);
+  padding-block: 9px 0;
   min-width: 0;
 }
 .buy-category {
-  color: var(--ui-primary);
-  font-weight: 690;
-  font-size: 0.88rem;
-  margin-bottom: 0.68rem;
+  color: var(--ui-text-muted);
+  font-weight: 670;
+  font-size: 13px;
+  line-height: 16px;
+  margin-bottom: 9px;
 }
 h1 {
-  font-size: clamp(2rem, 3.55vw, 3.56rem);
-  line-height: 1.19;
-  font-weight: 660;
-  letter-spacing: -0.033em;
+  font-size: clamp(2.05rem, 3.35vw, 3.25rem);
+  line-height: 1.1;
+  font-weight: 760;
+  letter-spacing: -0.057em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
+  max-width: 12em;
 }
 .buy-review,
 .buy-price {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.8rem;
+  gap: 0.55rem 0.75rem;
 }
 .buy-review {
-  font-size: 0.85rem;
+  font-size: 13px;
   color: var(--ui-text-muted);
-  margin-top: 0.9rem;
+  margin-top: 14px;
 }
 .buy-review a {
   text-underline-offset: 0.22rem;
   text-decoration: underline;
 }
 .buy-price {
-  margin-top: 1.3rem;
+  margin-top: 18px;
 }
 .buy-price strong {
-  color: var(--ui-primary);
-  font-weight: 735;
-  font-size: clamp(1.9rem, 3vw, 3rem);
-  letter-spacing: -0.045em;
+  font-weight: 760;
+  font-size: clamp(1.9rem, 2.99vw, 3.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.042em;
 }
-.product-description {
-  color: #554641;
-  line-height: 1.8;
-  margin-block: 1.35rem 1.55rem;
+.buy-price .store-note,
+.buy-discount {
+  font-size: 12px;
+  color: var(--ui-text-muted);
 }
 .buy-actions {
-  padding-block: 1rem;
-  border-block: 1px solid var(--color-rule);
+  margin-block: 15px 0;
   display: grid;
-  gap: 0.8rem;
+  gap: 10px;
 }
 .buy-controls {
   display: flex;
   align-items: center;
-  gap: 0.68rem;
+  gap: 8px;
+}
+.buy-controls :deep(input) {
+  min-height: 49px;
+  border-radius: 0;
 }
 .inline-add {
   flex: 1;
+  min-height: 49px;
+  gap: 7px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.inline-add :deep([data-slot='leadingIcon']) {
+  width: 1rem;
+  height: 1rem;
+}
+.buy-favorite {
+  width: 49px;
+  height: 49px;
+}
+.product-description {
+  border-top: 1px solid var(--color-rule);
+  color: var(--ui-text-muted);
+  line-height: 1.65;
+  font-size: 15px;
+  margin-top: 23px;
+  padding-block: 16px 9px;
 }
 .buy-shipping {
   color: var(--ui-text-muted);
   display: flex;
-  gap: 0.6rem;
+  gap: 8px;
   align-items: center;
-  padding-top: 1rem;
-  font-size: 0.83rem;
+  padding-top: 8px;
+  font-size: 13px;
 }
 .detail-notes {
-  margin-top: 2.35rem;
+  margin-top: 28px;
   border-top: 1px solid var(--color-rule);
+}
+.detail-accordion-trigger {
+  min-height: 49px;
 }
 .spec-list {
   display: grid;
@@ -440,25 +496,21 @@ h1 {
 }
 .detail-tags li {
   background: var(--ui-bg-muted);
-  border-radius: 999px;
   color: var(--ui-text-muted);
   font-size: 0.75rem;
   padding: 0.35rem 0.65rem;
 }
 .reviews {
-  padding-top: 1.5rem;
-  margin-top: 1.2rem;
-  border-top: 1px solid var(--color-rule);
+  padding-block: 1.5rem 0;
+  margin-top: 1.25rem;
 }
 .review-list {
-  display: grid;
-  gap: 0.6rem;
   margin-top: 1rem;
+  border-top: 1px solid var(--color-rule);
 }
 .review {
-  background: var(--ui-bg-muted);
-  padding: 0.85rem 1rem;
-  border-radius: 0.6rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--color-rule);
   font-size: 0.88rem;
 }
 .review-top {
@@ -472,18 +524,18 @@ h1 {
 }
 .review p {
   margin-top: 0.45rem;
-  color: #54433d;
+  color: var(--ui-text-muted);
 }
 .related-section {
   border-top: 1px solid var(--color-rule);
   margin-top: var(--spacing-section);
-  padding-block: 2rem 1rem;
+  padding-block: 1.6rem 1rem;
 }
 .related-head {
   display: flex;
   justify-content: space-between;
   align-items: end;
-  margin-bottom: 1.15rem;
+  margin-bottom: 1rem;
   gap: 0.6rem;
 }
 .mobile-buy {
@@ -493,43 +545,23 @@ h1 {
   .detail-page {
     padding-bottom: 0;
   }
-  .detail-breadcrumb :deep(ol),
-  .detail-breadcrumb :deep(li) {
-    gap: 0.32rem;
-  }
   .detail-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.9rem;
+    gap: 1rem;
   }
   .detail-main {
     display: contents;
   }
-  .detail-picture {
-    order: 0;
-  }
   .buy-panel {
     position: static;
     order: 1;
-    padding: 0.2rem 0 0;
-    background: transparent;
-    border: 0;
   }
   .detail-notes {
     order: 2;
-    margin-top: 0.75rem;
   }
-  h1 {
-    font-size: clamp(1.66rem, 7.3vw, 2.45rem);
-  }
-  .buy-review {
-    margin-top: 0.65rem;
-  }
-  .buy-price {
-    margin-top: 0.65rem;
-  }
-  .product-description {
-    margin-block: 0.85rem 1rem;
-    font-size: 0.9rem;
+  .detail-breadcrumb :deep(ol),
+  .detail-breadcrumb :deep(li) {
+    gap: 0.32rem;
   }
   .inline-add {
     display: none;
@@ -538,23 +570,20 @@ h1 {
     display: grid;
     grid-template-columns: auto minmax(9rem, 1fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 1.35rem;
+    gap: 1.2rem;
     position: sticky;
     bottom: 0;
     z-index: 15;
     margin-inline: calc(-1 * var(--spacing-gutter));
     padding: 0.55rem var(--spacing-gutter) max(0.55rem, env(safe-area-inset-bottom));
     background: var(--color-paper);
-    border-top: 1px solid var(--ui-border);
-    box-shadow: 0 -7px 20px #3e251417;
+    border-top: 1px solid var(--color-rule);
   }
   .mobile-buy span,
   .mobile-buy strong {
     display: block;
   }
   .mobile-buy strong {
-    color: var(--ui-primary);
     font-size: 1.15rem;
     font-weight: 740;
   }

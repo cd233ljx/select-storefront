@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { useDialogFocus } from '@/composables/useDialogFocus'
 import UModal from '@nuxt/ui/components/Modal.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import { motion } from 'motion-v'
-import { computed, ref, useTemplateRef, watch } from 'vue'
-import { preview, useShopping } from '@/composables/useShopping'
+import { useQueryClient } from '@tanstack/vue-query'
+import { motion, useReducedMotion } from 'motion-v'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import type { NavigationFailure } from 'vue-router'
+import { getProduct } from '@/api/products'
+import { useDialogFocus } from '@/composables/useDialogFocus'
+import { detailPhoto, preview, useShopping } from '@/composables/useShopping'
 import { categoryName } from '@/utils/collections'
 import { formatPrice } from '@/utils/currency'
 import { productName, stockLabel } from '@/utils/productLocale'
@@ -14,14 +17,63 @@ import FavoriteButton from './FavoriteButton.vue'
 import ProductImage from './ProductImage.vue'
 
 const { remaining, add } = useShopping()
+const queryClient = useQueryClient()
+const reduced = useReducedMotion()
 const qty = ref(1)
 const picture = useTemplateRef('picture')
-const product = computed(() => preview.value?.product)
+const shown = shallowRef<typeof preview.value>(null)
+const product = computed(() => shown.value?.product)
 const left = computed(() => (product.value ? remaining(product.value) : 0))
 
-watch(preview, () => (qty.value = 1))
+watch(
+  preview,
+  (item) => {
+    if (!item) return
+    shown.value = item
+    qty.value = 1
+    const id = String(item.product.id)
+    void queryClient.prefetchQuery({
+      queryKey: ['product', id],
+      queryFn: ({ signal }) => getProduct(id, signal),
+    })
+  },
+  { flush: 'sync' },
+)
 watch(left, (n) => (qty.value = Math.max(1, Math.min(qty.value, n))))
 const focusEvents = useDialogFocus(() => !!preview.value)
+
+function finishClose() {
+  if (!preview.value) shown.value = null
+}
+
+async function viewDetails(
+  event: MouseEvent,
+  navigate: (event?: MouseEvent) => Promise<void | NavigationFailure>,
+) {
+  const item = preview.value
+  if (
+    !item ||
+    reduced.value ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button !== 0
+  ) {
+    await navigate(event)
+    return
+  }
+  const handoff = { product: item.product, photoKey: item.photoKey }
+  detailPhoto.value = handoff
+  try {
+    if (await navigate(event)) {
+      if (detailPhoto.value === handoff) detailPhoto.value = null
+    }
+  } catch (error) {
+    if (detailPhoto.value === handoff) detailPhoto.value = null
+    throw error
+  }
+}
 </script>
 
 <template>
@@ -29,7 +81,8 @@ const focusEvents = useDialogFocus(() => !!preview.value)
     :content="focusEvents"
     :open="!!preview"
     title="快速预览"
-    :ui="{ content: 'sm:max-w-[50rem]', body: 'p-5 sm:p-6' }"
+    :ui="{ content: 'quick-dialog sm:max-w-[51rem] sm:rounded-none', body: 'p-5 sm:p-6' }"
+    @after:leave="finishClose"
     @update:open="
       (value) => {
         if (!value) preview = null
@@ -41,9 +94,8 @@ const focusEvents = useDialogFocus(() => !!preview.value)
         <div ref="picture">
           <motion.div
             class="product-stage quick-photo"
-            :data-category="product.category"
-            :layout-id="preview?.photoKey"
-            :transition="{ layout: { duration: 0.38, ease: [0.22, 1, 0.36, 1] } }"
+            :layout-id="shown?.photoKey"
+            :transition="{ layout: { duration: 0.43, ease: [0.22, 1, 0.36, 1] } }"
           >
             <ProductImage
               :src="product.thumbnail"
@@ -54,36 +106,37 @@ const focusEvents = useDialogFocus(() => !!preview.value)
           </motion.div>
         </div>
         <div class="quick-info">
-          <p class="caption">
-            {{ categoryName(product.category)
-            }}<template v-if="product.brand"> · {{ product.brand }}</template>
-          </p>
+          <p class="caption">{{ product.brand || categoryName(product.category) }}</p>
           <h2>{{ productName(product) }}</h2>
           <div class="quick-price">
             <strong class="money">{{ formatPrice(product.price) }}</strong>
-            <span class="rating-mark caption" aria-label="商品评分"
-              ><UIcon name="i-lucide-star" />{{ product.rating.toFixed(1) }} / 5</span
-            >
+            <span class="rating-mark caption" aria-label="商品评分">
+              <UIcon name="i-lucide-star" />{{ product.rating.toFixed(1) }} / 5
+            </span>
           </div>
           <p class="caption" role="status">
             {{ stockLabel(product.stock, product.availabilityStatus)
-            }}<template v-if="product.stock"> · 可加购 {{ left }} 件</template>
+            }}<template v-if="product.stock"> · 可加购 {{ left }} 件 </template>
           </p>
-          <div class="flex items-center gap-2">
+          <div class="quick-actions">
             <QuantitySelector :quantity="qty" :max="left" label="购买数量" @change="qty = $event" />
+            <UButton
+              class="button-action"
+              :disabled="!left"
+              icon="i-lucide-shopping-bag"
+              @click="add(product, qty, picture)"
+              >加入购物袋</UButton
+            >
             <FavoriteButton :product="product" />
           </div>
-          <UButton
-            size="lg"
-            block
-            class="button-pill"
-            :disabled="!left"
-            icon="i-lucide-shopping-bag"
-            @click="add(product, qty, picture)"
-            >加入购物袋</UButton
+          <RouterLink
+            v-slot="{ href, navigate }"
+            :to="{ name: 'product', params: { id: product.id } }"
+            custom
           >
-          <RouterLink class="text-link" :to="{ name: 'product', params: { id: product.id } }">
-            查看完整详情 <UIcon name="i-lucide-arrow-up-right" />
+            <a :href="href" class="text-link" @click="viewDetails($event, navigate)">
+              查看完整详情 <UIcon name="i-lucide-arrow-up-right" />
+            </a>
           </RouterLink>
         </div>
       </div>
@@ -91,35 +144,55 @@ const focusEvents = useDialogFocus(() => !!preview.value)
   </UModal>
 </template>
 
+<style>
+.quick-dialog[data-state='open'] {
+  animation: quick-dialog-in 185ms ease-out both;
+}
+.quick-dialog[data-state='closed'] {
+  animation: quick-dialog-out 260ms ease-out both;
+  pointer-events: none;
+}
+@keyframes quick-dialog-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes quick-dialog-out {
+  to {
+    opacity: 0;
+  }
+}
+</style>
+
 <style scoped>
 .quick-grid {
   display: grid;
-  grid-template-columns: 1.03fr 0.97fr;
-  gap: clamp(1rem, 3vw, 2.1rem);
+  grid-template-columns: 1.04fr 0.96fr;
+  gap: clamp(1rem, 2.9vw, 2rem);
   align-items: center;
 }
 .quick-photo {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: 0.73rem;
 }
 .quick-photo img {
   object-fit: contain;
-  width: 85%;
-  height: 85%;
+  width: 87%;
+  height: 87%;
   mix-blend-mode: multiply;
 }
 .quick-info {
   min-width: 0;
   display: grid;
-  gap: 0.7rem;
+  gap: 0.75rem;
   align-content: center;
 }
 .quick-info h2 {
-  font-size: clamp(1.35rem, 3vw, 2rem);
-  line-height: 1.28;
-  font-weight: 690;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  line-height: 1.09;
+  letter-spacing: -0.047em;
+  font-weight: 750;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -128,12 +201,23 @@ const focusEvents = useDialogFocus(() => !!preview.value)
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 .quick-price strong {
-  color: var(--ui-primary);
-  font-size: 1.55rem;
-  font-weight: 750;
+  font-size: 1.85rem;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+}
+.quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.quick-actions .button-action {
+  flex: 1;
+}
+.quick-info > .text-link {
+  justify-self: start;
 }
 @media (max-width: 600px) {
   .quick-grid {

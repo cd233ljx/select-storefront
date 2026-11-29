@@ -58,7 +58,7 @@ const present = computed(() => cart.items.some(({ id }) => id === props.item.id)
         color="neutral"
         variant="ghost"
         icon="i-lucide-trash-2"
-        class="size-10 justify-center rounded-full text-muted hover:text-primary"
+        class="size-10 justify-center rounded-none text-muted hover:text-primary"
         data-line-remove
         :aria-label="'移除 ' + name"
         @click="emit('remove', $event)"
@@ -82,7 +82,7 @@ const present = computed(() => cart.items.some(({ id }) => id === props.item.id)
   display: grid;
   place-items: center;
   background: var(--stage);
-  border-radius: 0.55rem;
+  border-radius: 0;
 }
 .line-photo img {
   width: 84%;
@@ -113,7 +113,7 @@ const present = computed(() => cart.items.some(({ id }) => id === props.item.id)
   justify-content: space-between;
   align-items: end;
   gap: 0.3rem;
-  color: var(--ui-primary);
+  color: var(--color-ink);
 }
 .line-end strong {
   font-size: clamp(0.83rem, 1.4vw, 1.12rem);

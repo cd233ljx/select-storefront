@@ -7,9 +7,9 @@
 .order-summary {
   display: grid;
   gap: 0.9rem;
-  background: var(--ui-bg-muted);
+  background: var(--color-paper);
   border: 1px solid var(--ui-border);
-  border-radius: 0.85rem;
+  border-radius: 0;
   padding: clamp(1rem, 2.8vw, 2rem);
   position: sticky;
   top: calc(var(--header-height) + 1rem);
