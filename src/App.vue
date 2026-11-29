@@ -4,6 +4,10 @@ import { zh_cn } from '@nuxt/ui/locale'
 import { useTemplateRef, watch } from 'vue'
 import { RouterView, START_LOCATION, useRouter } from 'vue-router'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
+import BagDrawer from '@/components/cart/BagDrawer.vue'
+import SpotlightSearch from '@/components/layout/SpotlightSearch.vue'
+import QuickView from '@/components/products/QuickView.vue'
+import { bagOpen, searchOpen, preview } from '@/composables/useShopping'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 
 const { currentRoute } = useRouter()
@@ -12,6 +16,9 @@ const main = useTemplateRef<HTMLElement>('main')
 watch(
   currentRoute,
   (route, previousRoute) => {
+    bagOpen.value = false
+    searchOpen.value = false
+    preview.value = null
     if (previousRoute !== START_LOCATION && route.path !== previousRoute.path) {
       main.value?.focus({ preventScroll: true })
     }
@@ -31,9 +38,14 @@ watch(
       </a>
       <SiteHeader />
       <main id="main-content" ref="main" tabindex="-1" class="flex flex-1 flex-col outline-none">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <Transition name="page"><component :is="Component" /></Transition>
+        </RouterView>
       </main>
       <SiteFooter />
+      <BagDrawer />
+      <SpotlightSearch />
+      <QuickView />
     </div>
   </UApp>
 </template>

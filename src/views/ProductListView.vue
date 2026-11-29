@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UIcon from '@nuxt/ui/components/Icon.vue'
+import USlideover from '@nuxt/ui/components/Slideover.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -8,11 +10,18 @@ import USelect from '@nuxt/ui/components/Select.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import type { ProductListRequest } from '@/api/products'
+import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
+import { categoryName } from '@/utils/collections'
+import ProductSkeleton from '@/components/products/ProductSkeleton.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
 import { useProductCategories, useProducts } from '@/composables/useCatalog'
 import { toCents } from '@/utils/currency'
 
 const pageSize = 12
+const mobile = useMediaQuery('(max-width: 799px)')
+const drawer = ref(false)
+watch(mobile, () => (drawer.value = false))
+const [DefineFilters, Filters] = createReusableTemplate()
 const noFilter = '__all'
 const sorts = {
   'price-asc': { sortBy: 'price', order: 'asc' },
@@ -134,7 +143,7 @@ const {
 const categoryOptions = computed(() => {
   const options = [{ label: '全部分类', value: noFilter }]
   for (const category of categories.value ?? []) {
-    options.push({ label: category.name, value: category.slug })
+    options.push({ label: categoryName(category.slug), value: category.slug })
   }
   const selected = filters.value.category
   if (selected && !options.some(({ value }) => value === selected)) {
@@ -155,7 +164,7 @@ const request = computed<ProductListRequest>(() => ({
     ? { limit: 0 }
     : { limit: pageSize, skip: (page.value - 1) * pageSize, ...sort.value }),
 }))
-const { data, isPending, isError, refetch } = useProducts(request)
+const { data, isPending, isError, refetch, isPlaceholderData } = useProducts(request, true, true)
 
 const localMatches = computed(() => {
   if (!needsLocalFiltering.value) return []
@@ -189,7 +198,9 @@ const results = computed(() => {
     ? localMatches.value.slice(start, start + pageSize)
     : (data.value?.products ?? [])
 })
-const isCorrectingPage = computed(() => Boolean(data.value) && page.value > lastPage.value)
+const isCorrectingPage = computed(
+  () => Boolean(data.value) && !isPlaceholderData.value && page.value > lastPage.value,
+)
 
 function pageLocation(next: number) {
   return { name: 'products', query: { ...route.query, page: next > 1 ? String(next) : undefined } }
@@ -202,17 +213,26 @@ watch(
   },
   { immediate: true },
 )
+
+const chips = computed(() => {
+  const { q, category, min, max, rating } = filters.value
+  return [
+    { key: 'q', label: q },
+    { key: 'category', label: category ? categoryName(category) : '' },
+    { key: 'min', label: min ? '最低 $' + min : '' },
+    { key: 'max', label: max ? '最高 $' + max : '' },
+    { key: 'rating', label: rating ? rating + ' 星以上' : '' },
+  ].filter((chip) => chip.label)
+})
 </script>
-
 <template>
-  <section class="site-container py-section" aria-labelledby="products-heading">
-    <h1 id="products-heading" class="page-title mb-8">全部选物</h1>
-
-    <div
-      class="mb-8 grid gap-4 rounded-md border border-default bg-elevated p-4 sm:p-5"
-      aria-label="商品筛选"
-    >
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <section class="site-container shop-page catalog-page">
+    <p class="eyebrow">THE CATALOGUE</p>
+    <h1 id="products-heading" class="page-title">
+      {{ filters.category ? categoryName(filters.category) : '全部选物' }}
+    </h1>
+    <DefineFilters>
+      <div class="filter-fields">
         <form role="search" @submit.prevent="submitSearch">
           <UFormField label="搜索商品">
             <UInput
@@ -242,55 +262,97 @@ watch(
             @update:model-value="changeFilters({ rating: $event === noFilter ? '' : $event })"
           />
         </UFormField>
-        <UFormField label="排序">
-          <USelect
-            :model-value="filters.sort || noFilter"
-            :items="sortOptions"
-            class="w-full"
-            @update:model-value="changeFilters({ sort: $event === noFilter ? '' : $event })"
+        <p v-if="categoriesError && !categories" role="status" class="text-sm text-muted">
+          分类暂时无法加载。
+          <UButton variant="link" size="sm" @click="retryCategories()">重试分类</UButton>
+        </p>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <form class="price-fields" @submit.prevent="applyPrices">
+            <UFormField label="最低价 (USD)">
+              <UInput v-model="minPrice" inputmode="decimal" placeholder="不限" class="w-full" />
+            </UFormField>
+            <UFormField label="最高价 (USD)">
+              <UInput v-model="maxPrice" inputmode="decimal" placeholder="不限" class="w-full" />
+            </UFormField>
+            <UButton type="submit" variant="outline">应用价格</UButton>
+          </form>
+          <UButton variant="ghost" color="neutral" @click="clearFilters">清除筛选</UButton>
+        </div>
+        <p v-if="priceError" role="alert" class="text-sm text-error">{{ priceError }}</p>
+      </div>
+    </DefineFilters>
+    <div class="catalog-layout">
+      <aside v-if="!mobile" class="filter-sidebar">
+        <h2>
+          <UIcon name="i-lucide-sliders-horizontal" />
+          筛选商品
+        </h2>
+        <Filters />
+      </aside>
+      <div class="min-w-0">
+        <div class="catalog-toolbar">
+          <p role="status">
+            {{ isPending || isPlaceholderData ? '更新中…' : '共 ' + total + ' 件商品' }}
+          </p>
+          <USlideover v-if="mobile" v-model:open="drawer" side="left" title="筛选商品">
+            <UButton variant="outline" icon="i-lucide-sliders-horizontal">筛选</UButton>
+            <template #body><Filters /></template>
+            <template #footer>
+              <UButton block size="xl" @click="drawer = false">查看结果</UButton>
+            </template>
+          </USlideover>
+          <UFormField label="排序" :ui="{ label: 'sr-only' }">
+            <USelect
+              :model-value="filters.sort || noFilter"
+              :items="sortOptions"
+              class="w-full"
+              @update:model-value="changeFilters({ sort: $event === noFilter ? '' : $event })"
+            />
+          </UFormField>
+        </div>
+        <div v-if="chips.length" class="filter-chips">
+          <button
+            v-for="chip in chips"
+            :key="chip.key"
+            :aria-label="'清除 ' + chip.label"
+            @click="changeFilters({ [chip.key]: '' })"
+          >
+            {{ chip.label }}
+            <UIcon name="i-lucide-x" />
+          </button>
+        </div>
+        <ProductSkeleton v-if="isPending || isCorrectingPage" />
+        <UEmpty
+          v-else-if="isError && !data"
+          title="商品暂时无法加载"
+          icon="i-lucide-circle-alert"
+          :actions="[{ label: '重试', onClick: () => refetch() }]"
+        />
+        <UEmpty
+          v-else-if="!results.length"
+          class="empty-state"
+          title="没有符合条件的商品"
+          :actions="[{ label: '清除筛选', onClick: clearFilters }]"
+          icon="i-lucide-search-x"
+        />
+        <template v-else>
+          <ProductGrid
+            :products="results"
+            :aria-busy="isPlaceholderData"
+            :inert="isPlaceholderData"
           />
-        </UFormField>
+          <UPagination
+            v-if="lastPage > 1"
+            :page="page"
+            :total="total"
+            :items-per-page="pageSize"
+            :to="pageLocation"
+            :sibling-count="mobile ? 0 : 1"
+            aria-label="商品分页"
+            class="my-8 flex justify-center"
+          />
+        </template>
       </div>
-      <p v-if="categoriesError && !categories" role="status" class="text-sm text-muted">
-        分类暂时无法加载。
-        <UButton variant="link" size="sm" @click="retryCategories()">重试分类</UButton>
-      </p>
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <form class="flex flex-wrap items-end gap-2" @submit.prevent="applyPrices">
-          <UFormField label="最低价 (USD)">
-            <UInput v-model="minPrice" inputmode="decimal" placeholder="不限" class="w-28" />
-          </UFormField>
-          <UFormField label="最高价 (USD)">
-            <UInput v-model="maxPrice" inputmode="decimal" placeholder="不限" class="w-28" />
-          </UFormField>
-          <UButton type="submit" variant="outline">应用价格</UButton>
-        </form>
-        <UButton variant="ghost" color="neutral" @click="clearFilters">清除筛选</UButton>
-      </div>
-      <p v-if="priceError" role="alert" class="text-sm text-error">{{ priceError }}</p>
     </div>
-
-    <p v-if="isPending || isCorrectingPage" role="status" class="text-muted">正在加载商品…</p>
-    <UEmpty
-      v-else-if="isError && !data"
-      title="商品暂时无法加载"
-      icon="i-lucide-circle-alert"
-      :actions="[{ label: '重试', onClick: () => refetch() }]"
-    />
-    <UEmpty v-else-if="!results.length" title="没有符合条件的商品" icon="i-lucide-package-open" />
-    <template v-else>
-      <p role="status" class="mb-4 text-sm text-muted">共 {{ total }} 件商品</p>
-      <ProductGrid :products="results" />
-      <UPagination
-        v-if="lastPage > 1"
-        :page="page"
-        :total="total"
-        :items-per-page="pageSize"
-        :to="pageLocation"
-        :sibling-count="1"
-        aria-label="商品分页"
-        class="mt-8 flex justify-center"
-      />
-    </template>
   </section>
 </template>

@@ -2,7 +2,9 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import { useToast } from '@nuxt/ui/composables/useToast'
+import { useShopping, bagOpen } from '@/composables/useShopping'
+import FavoriteButton from '@/components/products/FavoriteButton.vue'
+import { categoryName } from '@/utils/collections'
 import { useQuery } from '@tanstack/vue-query'
 import { isAxiosError } from 'axios'
 import { computed, ref, watch } from 'vue'
@@ -16,7 +18,7 @@ import { formatPrice } from '@/utils/currency'
 
 const props = defineProps<{ id: string }>()
 const cart = useCartStore()
-const toast = useToast()
+const { add } = useShopping()
 const quantity = ref(1)
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'UTC' })
 
@@ -50,14 +52,9 @@ watch(available, (value) => {
   quantity.value = Math.max(1, Math.min(quantity.value, value))
 })
 
-function addToCart() {
-  if (!product.value) return
-  if (cart.add(product.value, quantity.value)) {
+function addToCart(event: MouseEvent) {
+  if (product.value && add(product.value, quantity.value, event.currentTarget as Element))
     quantity.value = 1
-    toast.add({ title: '已加入购物车', icon: 'i-lucide-check' })
-  } else {
-    toast.add({ title: '库存不足，请减少数量', color: 'error' })
-  }
 }
 
 const {
@@ -75,7 +72,7 @@ const related = computed(
 </script>
 
 <template>
-  <section class="site-container py-section">
+  <section class="site-container detail-page">
     <UButton
       :to="{ name: 'products' }"
       variant="link"
@@ -101,9 +98,10 @@ const related = computed(
           :images="product.images"
           :thumbnail="product.thumbnail"
         />
-        <div class="md:py-4">
-          <p v-if="product.brand" lang="en" class="mb-2 text-sm font-medium text-muted">
-            {{ product.brand }}
+        <div class="buy-panel">
+          <p lang="en" class="mb-2 text-sm font-medium text-muted">
+            {{ categoryName(product.category) }}
+            <span v-if="product.brand">/ {{ product.brand }}</span>
           </p>
           <h1 lang="en" class="text-4xl font-semibold tracking-tight lg:text-5xl">
             {{ product.title }}
@@ -112,8 +110,12 @@ const related = computed(
             <p class="text-2xl font-semibold">{{ formatPrice(product.price) }}</p>
             <p class="inline-flex items-center gap-1 text-sm text-muted">
               <UIcon name="i-lucide-star" aria-hidden="true" />
-              <span class="sr-only">评分</span>{{ product.rating.toFixed(2) }} / 5
+              <span class="sr-only">评分</span>
+              {{ product.rating.toFixed(2) }} / 5
             </p>
+            <span v-if="product.discountPercentage" class="discount">
+              折扣 {{ product.discountPercentage }}%
+            </span>
           </div>
           <p lang="en" class="mt-5 max-w-prose leading-relaxed text-muted">
             {{ product.description }}
@@ -121,8 +123,8 @@ const related = computed(
           <div class="mt-6 border-t border-default pt-6">
             <p class="mb-3 text-sm" role="status">
               {{ product.stock ? `库存 ${product.stock} 件` : '商品缺货' }}
-              <span v-if="inCart" class="text-muted"> · 购物车已有 {{ inCart }} 件</span>
-              <span v-if="product.stock && !available" class="text-muted"> · 已达库存上限</span>
+              <span v-if="inCart" class="text-muted">· 购物车已有 {{ inCart }} 件</span>
+              <span v-if="product.stock && !available" class="text-muted">· 已达库存上限</span>
             </p>
             <div class="flex flex-wrap items-center gap-3">
               <QuantitySelector
@@ -131,10 +133,19 @@ const related = computed(
                 label="购买数量"
                 @change="quantity = $event"
               />
-              <UButton icon="i-lucide-shopping-bag" :disabled="!available" @click="addToCart">
-                加入购物车
+              <UButton
+                size="xl"
+                class="flex-1 justify-center"
+                icon="i-lucide-shopping-bag"
+                :disabled="!available"
+                @click="addToCart"
+              >
+                加入购物袋
               </UButton>
-              <UButton v-if="inCart" :to="{ name: 'cart' }" variant="link">查看购物车</UButton>
+              <FavoriteButton :product="product" />
+              <UButton v-if="inCart" class="basis-full" variant="link" @click="bagOpen = true">
+                查看购物袋
+              </UButton>
             </div>
           </div>
         </div>
@@ -187,11 +198,12 @@ const related = computed(
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span lang="en" class="font-medium">{{ review.reviewerName }}</span>
                 <span class="inline-flex items-center gap-1 text-muted">
-                  <UIcon name="i-lucide-star" aria-hidden="true" />{{ review.rating }} / 5
+                  <UIcon name="i-lucide-star" aria-hidden="true" />
+                  {{ review.rating }} / 5
                 </span>
-                <time :datetime="review.date" class="text-muted">{{
-                  dateFormat.format(new Date(review.date))
-                }}</time>
+                <time :datetime="review.date" class="text-muted">
+                  {{ dateFormat.format(new Date(review.date)) }}
+                </time>
               </div>
               <p lang="en" class="mt-2 text-muted">{{ review.comment }}</p>
             </li>
@@ -213,7 +225,8 @@ const related = computed(
         </div>
         <p v-if="relatedPending" role="status" class="text-muted">正在加载同类商品…</p>
         <p v-else-if="relatedError && !relatedPage" role="status" class="text-muted">
-          同类商品暂时无法加载。<UButton variant="link" @click="retryRelated()">重试</UButton>
+          同类商品暂时无法加载。
+          <UButton variant="link" @click="retryRelated()">重试</UButton>
         </p>
         <ProductGrid v-else-if="related.length" :products="related" />
         <p v-else class="text-sm text-muted">暂无同类商品。</p>

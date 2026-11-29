@@ -1,14 +1,11 @@
 <script setup lang="ts">
+import { measureLeavingItem } from '@/utils/listMotion'
 import type { ProductSummary } from '@/api/products'
 import ProductCard from './ProductCard.vue'
-
 defineProps<{ products: ProductSummary[] }>()
 </script>
-
 <template>
-  <ul class="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-5 lg:grid-cols-3 xl:grid-cols-4">
-    <li v-for="product in products" :key="product.id" class="min-w-0">
-      <ProductCard :product="product" />
-    </li>
-  </ul>
+  <TransitionGroup tag="ul" name="reflow" class="product-grid" @before-leave="measureLeavingItem">
+    <li v-for="product in products" :key="product.id"><ProductCard :product="product" /></li>
+  </TransitionGroup>
 </template>

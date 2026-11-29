@@ -14,6 +14,7 @@ export interface Product extends ProductSummary {
   description: string
   images: string[]
   brand?: string
+  discountPercentage?: number
   sku: string
   weight: number
   dimensions: { width: number; height: number; depth: number }
@@ -52,7 +53,14 @@ export async function getProducts(request: ProductListRequest, signal: AbortSign
   else if (category) path += `/category/${encodeURIComponent(category)}`
 
   const { data } = await apiClient.get<ProductPage>(path, {
-    params: { q: keyword, limit, skip, sortBy, order },
+    params: {
+      q: keyword,
+      limit,
+      skip,
+      sortBy,
+      order,
+      select: 'id,title,category,price,rating,stock,thumbnail',
+    },
     signal,
   })
   return data
