@@ -1,26 +1,66 @@
 import { apiClient } from './client'
 
-interface ProductSummary {
+export interface ProductSummary {
   id: number
   title: string
+  category: string
   price: number
+  rating: number
+  stock: number
   thumbnail: string
 }
 
-interface Product extends ProductSummary {
+export interface Product extends ProductSummary {
   description: string
   images: string[]
+  brand?: string
+  sku: string
+  weight: number
+  dimensions: { width: number; height: number; depth: number }
+  warrantyInformation: string
+  shippingInformation: string
+  returnPolicy: string
+  reviews: { rating: number; comment: string; date: string; reviewerName: string }[]
 }
 
-export async function getFurniture(signal: AbortSignal) {
-  const { data } = await apiClient.get<{ products: ProductSummary[] }>(
-    '/products/category/furniture',
-    {
-      params: { select: 'id,title,price,thumbnail' },
-      signal,
-    },
-  )
-  return data.products
+export interface ProductCategory {
+  slug: string
+  name: string
+  url: string
+}
+
+interface ProductPage {
+  products: ProductSummary[]
+  total: number
+  skip: number
+  limit: number
+}
+
+export interface ProductListRequest {
+  keyword?: string
+  category?: string
+  limit: number
+  skip?: number
+  sortBy?: 'price' | 'rating'
+  order?: 'asc' | 'desc'
+}
+
+export async function getProducts(request: ProductListRequest, signal: AbortSignal) {
+  const { keyword, category, limit, skip = 0, sortBy, order } = request
+  let path = '/products'
+  if (keyword) path += '/search'
+  else if (category) path += `/category/${encodeURIComponent(category)}`
+
+  const { data } = await apiClient.get<ProductPage>(path, {
+    params: { q: keyword, limit, skip, sortBy, order },
+    signal,
+  })
+  return data
+}
+
+export async function getProductCategories(signal: AbortSignal) {
+  const { data } = await apiClient.get<ProductCategory[]>('/products/categories', { signal })
+  return data
 }
 
 export async function getProduct(id: string, signal: AbortSignal) {

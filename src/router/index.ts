@@ -15,7 +15,7 @@ export const router = createRouter({
           path: '',
           name: 'products',
           component: () => import('@/views/ProductListView.vue'),
-          meta: { title: '家居选物' },
+          meta: { title: '全部选物' },
         },
         {
           path: ':id([1-9]\\d*)',
@@ -39,8 +39,14 @@ export const router = createRouter({
       meta: { title: '页面未找到' },
     },
   ],
-  scrollBehavior: (to, _from, savedPosition) =>
-    savedPosition ?? (to.hash ? { el: to.hash } : { top: 0 }),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash }
+    if (to.name === 'products' && from.name === to.name && to.query.page === from.query.page) {
+      return false
+    }
+    return { top: 0 }
+  },
 })
 
 router.afterEach((route, _from, failure) => {

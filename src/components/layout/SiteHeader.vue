@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import { RouterLink } from 'vue-router'
+import { useCartStore } from '@/stores/cart'
+
+const cart = useCartStore()
 </script>
 
 <template>
@@ -36,12 +39,18 @@ import { RouterLink } from 'vue-router'
 
       <RouterLink
         :to="{ name: 'cart' }"
-        aria-label="购物车"
+        :aria-label="`购物车，${cart.totalQuantity} 件商品`"
         class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 justify-self-end rounded-md text-sm font-medium hover:bg-elevated sm:px-3"
         exact-active-class="bg-elevated"
       >
         <UIcon name="i-lucide-shopping-bag" class="size-5" aria-hidden="true" />
         <span class="hidden sm:inline">购物车</span>
+        <span
+          v-if="cart.totalQuantity"
+          class="rounded-full bg-inverted px-1.5 text-xs text-inverted tabular-nums"
+          aria-hidden="true"
+          >{{ cart.totalQuantity }}</span
+        >
       </RouterLink>
     </nav>
   </header>
