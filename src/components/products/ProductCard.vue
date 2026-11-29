@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import UButton from '@nuxt/ui/components/Button.vue'
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import { computed, useTemplateRef } from 'vue'
+import { motion } from 'motion-v'
+import { computed, useId, useTemplateRef } from 'vue'
 import type { ProductSummary } from '@/api/products'
 import { preview, useShopping } from '@/composables/useShopping'
 import { categoryName } from '@/utils/collections'
@@ -11,63 +14,91 @@ import ProductImage from './ProductImage.vue'
 
 const props = defineProps<{ product: ProductSummary }>()
 const picture = useTemplateRef('picture')
+const photoKey = useId()
 const { remaining, add } = useShopping()
 const available = computed(() => remaining(props.product))
 const name = computed(() => productName(props.product))
 const productLink = computed(() => ({ name: 'product', params: { id: props.product.id } }))
+const addLabel = computed(() =>
+  available.value ? '加入购物袋' : props.product.stock ? '已达库存上限' : '已售罄',
+)
 </script>
 
 <template>
-  <article class="product-card">
+  <article class="product-card group min-w-0">
     <div ref="picture" class="product-stage card-stage" :data-category="product.category">
-      <RouterLink :to="productLink" :aria-label="name" tabindex="-1" class="stage-link">
-        <ProductImage :src="product.thumbnail" alt="" width="320" height="320" loading="lazy" />
+      <RouterLink :to="productLink" :aria-label="name" tabindex="-1" class="absolute inset-0">
+        <motion.div
+          class="card-photo product-stage"
+          :data-category="product.category"
+          :layout-id="photoKey"
+          :transition="{ layout: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } }"
+        >
+          <ProductImage :src="product.thumbnail" alt="" width="320" height="320" loading="lazy" />
+        </motion.div>
       </RouterLink>
-      <span v-if="product.discountPercentage && product.discountPercentage > 0" class="discount">
+      <UBadge
+        v-if="product.discountPercentage && product.discountPercentage > 0"
+        color="neutral"
+        variant="soft"
+        size="sm"
+        class="absolute start-2.5 top-2.5 rounded-md bg-white/85 text-toned max-sm:start-1.5 max-sm:top-1.5 max-sm:text-[0.66rem]"
+        title="目录标注的折扣比例"
+      >
         折扣 {{ product.discountPercentage }}%
-      </span>
-      <FavoriteButton :product="product" class="card-heart" />
-      <div class="card-actions">
-        <button
-          type="button"
-          class="quick-action"
+      </UBadge>
+      <FavoriteButton
+        :product="product"
+        class="absolute end-2.5 top-2.5 max-sm:end-1.5 max-sm:top-1.5 max-sm:size-9"
+      />
+      <div class="card-actions absolute inset-x-2.5 bottom-2.5 flex justify-end gap-1.5">
+        <UButton
+          color="neutral"
+          variant="solid"
+          size="md"
+          icon="i-lucide-eye"
           :aria-label="'快速预览 ' + name"
           title="快速预览"
-          @click="preview = { product, origin: picture?.getBoundingClientRect() }"
+          class="min-h-10 rounded-full bg-elevated text-highlighted shadow-sm hover:bg-muted max-sm:size-9 max-sm:min-h-0 max-sm:justify-center max-sm:p-0"
+          @click="preview = { product, photoKey }"
         >
-          <UIcon name="i-lucide-eye" /> <span>快速预览</span>
-        </button>
-        <button
-          type="button"
-          class="add-action"
+          <span class="max-sm:hidden">快速预览</span>
+        </UButton>
+        <UButton
+          :icon="available ? 'i-lucide-shopping-bag' : 'i-lucide-minus'"
+          size="md"
+          class="size-10 justify-center rounded-full shadow-sm max-sm:size-9"
           :disabled="!available"
-          :aria-label="
-            (available ? '加入购物袋 ' : product.stock ? '已达库存上限 ' : '已售罄 ') + name
-          "
-          :title="available ? '加入购物袋' : product.stock ? '已达库存上限' : '已售罄'"
+          :aria-label="addLabel + ' ' + name"
+          :title="addLabel"
           @click="add(product, 1, picture)"
-        >
-          <UIcon :name="available ? 'i-lucide-shopping-bag' : 'i-lucide-minus'" />
-        </button>
+        />
       </div>
     </div>
-    <div class="card-copy">
-      <div class="card-meta">
-        <span class="card-category"
+    <div class="card-copy grid gap-1 px-0.5 pt-3">
+      <div class="flex min-w-0 items-center justify-between gap-2 text-xs text-muted">
+        <span class="truncate"
           >{{ categoryName(product.category)
           }}<template v-if="product.brand"> · {{ product.brand }}</template></span
         >
-        <span class="rating-mark" :aria-label="'评分 ' + product.rating + '，满分 5 分'">
+        <span class="rating-mark money" :aria-label="'评分 ' + product.rating + '，满分 5 分'">
           <UIcon name="i-lucide-star" /> {{ product.rating.toFixed(1) }}
         </span>
       </div>
       <h3>
-        <RouterLink class="product-name" :to="productLink">{{ name }}</RouterLink>
+        <RouterLink
+          class="line-clamp-2 text-[clamp(0.91rem,1.15vw,1.08rem)] leading-snug font-semibold wrap-anywhere hover:text-primary hover:underline hover:underline-offset-4"
+          :to="productLink"
+        >
+          {{ name }}
+        </RouterLink>
       </h3>
-      <div class="card-price">
-        <strong class="money">{{ formatPrice(product.price) }}</strong>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <strong class="money text-[clamp(1rem,1.35vw,1.23rem)] font-bold text-primary">{{
+          formatPrice(product.price)
+        }}</strong>
         <span
-          class="stock-mark"
+          class="stock-mark text-xs text-muted"
           :class="{
             'is-out': !product.stock,
             'is-low': product.availabilityStatus === 'Low Stock',
@@ -81,212 +112,52 @@ const productLink = computed(() => ({ name: 'product', params: { id: props.produ
 </template>
 
 <style scoped>
-.product-card {
-  min-width: 0;
-  height: 100%;
-}
 .card-stage {
   position: relative;
   isolation: isolate;
-  border-radius: 0.75rem;
+  border-radius: 0.8rem;
   overflow: hidden;
   aspect-ratio: 1.13;
 }
-.stage-link {
+
+.card-photo {
   display: grid;
-  position: absolute;
-  inset: 0;
   place-items: center;
+  height: 100%;
 }
-.stage-link img {
-  width: 79%;
-  height: 79%;
+
+.card-photo img {
+  width: 83%;
+  height: 83%;
   object-fit: contain;
   mix-blend-mode: multiply;
-  transition: transform 540ms var(--ease-out);
+  transition: scale 420ms var(--ease-out);
 }
-.product-card:hover .stage-link img {
-  transform: scale(1.075);
+
+.card-stage:hover img {
+  scale: 1.045;
 }
-.card-heart {
-  position: absolute;
-  right: 0.62rem;
-  top: 0.62rem;
-}
-.discount {
-  position: absolute;
-  top: 0.78rem;
-  left: 0.68rem;
-  padding: 0.28rem 0.56rem;
-  background: #fff8f2;
-  color: #822f42;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 680;
-  line-height: 1.15;
-}
-.card-actions {
-  position: absolute;
-  inset: auto 0.68rem 0.68rem;
-  display: flex;
-  justify-content: end;
-  gap: 0.4rem;
-  transform: translateY(6px);
-  opacity: 0;
-  transition:
-    opacity 230ms,
-    transform 310ms var(--ease-out);
-  pointer-events: none;
-}
-.card-actions button {
-  pointer-events: none;
-}
-.product-card:hover .card-actions,
-.product-card:focus-within .card-actions {
-  transform: none;
-  opacity: 1;
-}
-.product-card:hover .card-actions button,
-.product-card:focus-within .card-actions button {
-  pointer-events: auto;
-}
-.quick-action,
-.add-action {
-  border-radius: 999px;
-  height: 2.45rem;
-  background: #fffdf9;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  box-shadow: 0 3px 9px #37252b1a;
-  transition:
-    background 200ms,
-    transform 180ms;
-  font-size: 0.83rem;
-}
-.quick-action {
-  padding-inline: 0.8rem;
-  color: var(--color-ink);
-}
-.add-action {
-  width: 2.45rem;
-  background: var(--ui-primary);
-  color: white;
-  font-size: 1rem;
-}
-.quick-action:hover {
-  background: var(--soft-wine);
-}
-.add-action:hover:not(:disabled) {
-  background: #5c202d;
-}
-.add-action:disabled {
-  background: #e1d9d2;
-  color: #70635d;
-}
-.quick-action:active,
-.add-action:active:not(:disabled) {
-  transform: scale(0.92);
-}
-.card-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.38rem;
-  padding: 0.75rem 0.12rem 0.25rem;
-}
-.card-meta,
-.card-price {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.card-meta,
-.stock-mark {
-  color: var(--ui-text-muted);
-  font-size: 0.73rem;
-}
-.card-category {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rating-mark {
-  font-variant-numeric: tabular-nums;
-}
-.product-name {
-  font-weight: 650;
-  font-size: clamp(0.87rem, 1.15vw, 1.07rem);
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.product-name:hover {
-  color: var(--ui-primary);
-  text-decoration: underline;
-  text-underline-offset: 0.23em;
-}
-.card-price {
-  align-items: baseline;
-  gap: 0.2rem;
-  flex-wrap: wrap;
-}
-.card-price strong {
-  color: var(--ui-primary);
-  font-size: clamp(0.94rem, 1.28vw, 1.17rem);
-  font-weight: 735;
-}
-@media (hover: none), (max-width: 767px) {
+
+@media (hover: hover) and (min-width: 768px) {
   .card-actions {
-    transform: none;
-    opacity: 1;
+    translate: 0 5px;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 160ms,
+      translate 240ms var(--ease-out);
   }
-  .card-actions button {
+
+  .product-card:is(:hover, :focus-within) .card-actions {
+    translate: 0 0;
+    opacity: 1;
     pointer-events: auto;
   }
 }
+
 @media (max-width: 540px) {
   .card-stage {
-    aspect-ratio: 0.99;
-  }
-  .card-stage img {
-    width: 75%;
-    height: 76%;
-  }
-  .card-heart {
-    top: 0.43rem;
-    right: 0.43rem;
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-  .discount {
-    left: 0.37rem;
-    top: 0.55rem;
-    font-size: 0.62rem;
-    padding-inline: 0.34rem;
-  }
-  .card-actions {
-    inset: auto 0.43rem 0.43rem;
-  }
-  .quick-action,
-  .add-action {
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-    font-size: 0.93rem;
-  }
-  .quick-action span:not([class*='iconify']) {
-    display: none;
-  }
-  .card-copy {
-    gap: 0.27rem;
-  }
-  .card-price .stock-mark {
-    font-size: 0.66rem;
+    aspect-ratio: 1;
   }
 }
 </style>

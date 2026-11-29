@@ -1,4 +1,6 @@
-const formatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+export const currencyLocale = 'zh-CN'
+export const cnyFormat = { style: 'currency', currency: 'CNY' } as const
+const formatter = new Intl.NumberFormat(currencyLocale, cnyFormat)
 const rateScale = 10_000
 
 export function demoRate(value?: string) {

@@ -1,107 +1,184 @@
 <script setup lang="ts">
+import UButton from '@nuxt/ui/components/Button.vue'
+import UBadge from '@nuxt/ui/components/Badge.vue'
+import UKbd from '@nuxt/ui/components/Kbd.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
+import UNavigationMenu from '@nuxt/ui/components/NavigationMenu.vue'
 import USlideover from '@nuxt/ui/components/Slideover.vue'
-import UPopover from '@nuxt/ui/components/Popover.vue'
-import { animate, motion, useReducedMotion } from 'motion-v'
-import { ref, useTemplateRef, watch } from 'vue'
+import type { NavigationMenuItem } from '@nuxt/ui'
+import { motion, useReducedMotion } from 'motion-v'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
-import { bagOpen, bagPulse, searchOpen } from '@/composables/useShopping'
+import {
+  bagFlight,
+  bagOpen,
+  bagPulse,
+  bagTarget,
+  finishBagFlight,
+  flightSize,
+  searchOpen,
+} from '@/composables/useShopping'
 import { useCartStore } from '@/stores/cart'
 import ShoppingMenu from './ShoppingMenu.vue'
 
 const cart = useCartStore()
-const menu = ref(false)
-const desktop = useMediaQuery('(min-width: 900px)')
 const route = useRoute()
+const desktop = useMediaQuery('(min-width: 900px)')
+const mobileMenu = ref(false)
+const catalogMenu = ref<string>('')
 const reduced = useReducedMotion()
-const bagIcon = useTemplateRef<HTMLElement>('bagIcon')
-watch([() => route.fullPath, desktop], () => (menu.value = false))
-watch(bagPulse, () => {
-  if (bagIcon.value && !reduced.value) {
-    animate(bagIcon.value, { scale: [1, 1.24, 1], rotate: [0, -9, 0] }, { duration: 0.36 })
-  }
+const bag = useTemplateRef('bag')
+watch(bag, (element) => (bagTarget.value = element))
+const items = computed<NavigationMenuItem[]>(() => [
+  { label: '首页', to: '/', exact: true },
+  { label: '选物目录', value: 'catalog', slot: 'catalog', active: route.name === 'products' },
+  { label: '生活专题', to: '/#edits', exact: true, exactHash: true },
+])
+const toolClass = 'size-11 justify-center rounded-full text-toned hover:bg-muted hover:text-primary'
+watch([() => route.fullPath, desktop], () => {
+  catalogMenu.value = ''
+  mobileMenu.value = false
 })
-const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 </script>
 
 <template>
   <header class="masthead">
-    <nav class="site-container nav-inner" aria-label="主导航">
-      <USlideover
-        v-if="!desktop"
-        v-model:open="menu"
-        side="left"
-        title="选物目录"
-        :ui="{ header: 'panel-header', title: 'panel-title' }"
-      >
-        <button type="button" class="icon-button mobile-menu" aria-label="打开导航菜单">
-          <UIcon name="i-lucide-menu" />
-        </button>
+    <div class="site-container nav-inner">
+      <USlideover v-if="!desktop" v-model:open="mobileMenu" side="left" title="选物目录">
+        <UButton
+          icon="i-lucide-menu"
+          color="neutral"
+          variant="ghost"
+          :class="toolClass"
+          aria-label="打开导航菜单"
+        />
         <template #body>
-          <ShoppingMenu @navigate="menu = false" />
-          <RouterLink class="text-link mt-5" to="/#edits" @click="menu = false">
-            生活专题 <UIcon name="i-lucide-arrow-up-right" />
-          </RouterLink>
+          <UButton to="/#edits" variant="link" class="mb-3 px-0" @click="mobileMenu = false">
+            生活专题
+          </UButton>
+          <ShoppingMenu compact @navigate="mobileMenu = false" />
         </template>
       </USlideover>
 
-      <RouterLink to="/" class="brand" aria-label="SELECT. 精选生活首页">
+      <RouterLink
+        to="/"
+        class="brand flex w-fit items-center gap-3"
+        aria-label="SELECT. 精选生活首页"
+      >
         <span class="wordmark">SELECT<span>.</span></span>
         <span class="brand-zh">精选生活</span>
       </RouterLink>
 
-      <div v-if="desktop" class="nav-links">
-        <RouterLink to="/" exact-active-class="active">首页</RouterLink>
-        <UPopover
-          v-model:open="menu"
-          :content="{ align: 'center', sideOffset: 17, collisionPadding: 20 }"
-        >
-          <button type="button" :class="{ active: route.name === 'products' }">
-            选物目录 <UIcon name="i-lucide-chevron-down" />
-          </button>
-          <template #content><ShoppingMenu @navigate="menu = false" /></template>
-        </UPopover>
-        <RouterLink to="/#edits">生活专题</RouterLink>
-      </div>
+      <UNavigationMenu
+        v-if="desktop"
+        v-model="catalogMenu"
+        :items="items"
+        :delay-duration="110"
+        :skip-delay-duration="350"
+        :viewport="{ align: 'center' }"
+        content-orientation="vertical"
+        aria-label="主导航"
+        :ui="{
+          root: 'items-center',
+          list: 'gap-2 xl:gap-5',
+          link: 'min-h-11 px-3 text-sm font-semibold',
+          viewportWrapper: 'pt-2.5',
+          content: 'w-[min(56rem,91vw)]',
+          viewport: 'shrink-0 rounded-xl bg-elevated shadow-lg',
+        }"
+      >
+        <template #catalog-content>
+          <ShoppingMenu @navigate="catalogMenu = ''" />
+        </template>
+      </UNavigationMenu>
 
-      <div class="nav-tools">
-        <button
-          type="button"
-          class="search-trigger"
+      <div class="nav-tools flex items-center justify-end gap-1">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-search"
           data-search
           aria-label="搜索商品"
           aria-keyshortcuts="Control+K Meta+K"
+          class="search-trigger min-h-10 rounded-full bg-muted whitespace-nowrap hover:bg-elevated"
           @click="searchOpen = true"
         >
-          <UIcon name="i-lucide-search" />
-          <span>搜索商品</span>
-          <kbd aria-hidden="true">{{ shortcut }}</kbd>
-        </button>
-        <RouterLink class="icon-button saved-link" to="/wishlist" aria-label="收藏夹">
-          <UIcon name="i-lucide-heart" />
-        </RouterLink>
-        <button
-          type="button"
-          class="icon-button bag-trigger"
-          data-bag
-          :aria-label="'购物袋，' + cart.totalQuantity + ' 件商品'"
-          @click="bagOpen = true"
-        >
-          <span ref="bagIcon" class="bag-icon"><UIcon name="i-lucide-shopping-bag" /></span>
-          <motion.span
-            v-if="cart.totalQuantity"
-            :key="cart.totalQuantity"
-            class="bag-count money"
-            aria-hidden="true"
-            :initial="bagPulse && !reduced ? { scale: 0.64 } : false"
-            :animate="{ scale: 1 }"
-            :transition="{ type: 'spring', stiffness: 480, damping: 23 }"
-            >{{ cart.totalQuantity }}</motion.span
+          <span class="hidden min-[621px]:inline">搜索商品</span>
+          <span class="ml-auto hidden gap-0.5 xl:inline-flex" aria-hidden="true"
+            ><UKbd value="meta" /><UKbd value="K"
+          /></span>
+        </UButton>
+        <UButton
+          to="/wishlist"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-heart"
+          aria-label="收藏夹"
+          :active="route.name === 'wishlist'"
+          active-color="primary"
+          active-variant="soft"
+          :class="toolClass"
+        />
+        <span ref="bag" class="relative inline-flex">
+          <UButton
+            data-bag
+            :aria-label="'购物袋，' + cart.totalQuantity + ' 件商品'"
+            color="neutral"
+            variant="ghost"
+            :class="toolClass"
+            @click="bagOpen = true"
           >
-        </button>
+            <motion.span
+              :animate="String(bagPulse)"
+              :variants="{
+                [bagPulse]: {
+                  scale: reduced || !bagPulse ? 1 : [1, 1.2, 1],
+                  rotate: reduced || !bagPulse ? 0 : [0, -8, 0],
+                },
+              }"
+              :transition="{ duration: 0.32, ease: 'easeOut' }"
+              class="inline-flex"
+            >
+              <UIcon name="i-lucide-shopping-bag" class="size-5" />
+            </motion.span>
+          </UButton>
+          <UBadge
+            v-if="cart.totalQuantity"
+            class="pointer-events-none absolute -end-0.5 -top-0.5 min-w-5 justify-center rounded-full px-1 ring-2 ring-paper"
+            size="sm"
+            aria-hidden="true"
+          >
+            {{ cart.totalQuantity }}
+          </UBadge>
+        </span>
       </div>
-    </nav>
+    </div>
+    <Teleport to="body">
+      <motion.img
+        v-for="flight in bagFlight ? [bagFlight] : []"
+        :key="flight.id"
+        :src="flight.src"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none fixed z-[100] rounded-xl bg-white p-1.5 object-contain shadow-xl"
+        :style="{
+          left: flight.left + 'px',
+          top: flight.top + 'px',
+          width: flightSize + 'px',
+          height: flightSize + 'px',
+        }"
+        :initial="{ x: 0, y: 0, scale: 1, opacity: 1 }"
+        :animate="{
+          x: [0, flight.x * 0.43, flight.x],
+          y: [0, flight.y * 0.62 - 28, flight.y],
+          scale: [1, 0.82, 0.2],
+          opacity: [1, 0.94, 0.18],
+        }"
+        :transition="{ duration: 0.46, ease: [0.22, 0.72, 0.33, 1] }"
+        @animation-complete="finishBagFlight(flight.id)"
+      />
+    </Teleport>
   </header>
 </template>
 
@@ -111,155 +188,54 @@ const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
   top: 0;
   z-index: 30;
   background: var(--color-paper);
-  border-bottom: 1px solid #e6dcd3;
+  border-bottom: 1px solid var(--color-rule);
 }
+
 .nav-inner {
   height: var(--header-height);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.82rem;
-  width: fit-content;
-}
+
 .wordmark > span {
   color: var(--ui-primary);
 }
+
 .brand-zh {
-  font-size: 0.73rem;
-  font-weight: 620;
-  padding-left: 0.82rem;
   border-left: 1px solid var(--ui-border);
-  white-space: nowrap;
+  padding-left: 0.75rem;
   color: var(--ui-text-muted);
-}
-.nav-links,
-.nav-tools {
-  display: flex;
-  align-items: center;
-}
-.nav-links {
-  gap: clamp(1.6rem, 3.1vw, 3.1rem);
-  height: 100%;
-  font-size: 0.875rem;
-  font-weight: 620;
+  font-size: 0.75rem;
+  font-weight: 630;
   white-space: nowrap;
 }
-.nav-links > * {
-  height: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  position: relative;
-}
-.nav-links > *:hover,
-.nav-links .active {
-  color: var(--ui-primary);
-}
-.nav-links .active::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: currentColor;
-}
-.nav-tools {
-  justify-content: flex-end;
-  gap: 0.42rem;
-}
+
 .search-trigger {
-  display: flex;
-  height: 2.55rem;
-  align-items: center;
-  gap: 0.65rem;
-  width: clamp(8rem, 14vw, 13rem);
-  padding-inline: 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--ui-border);
-  background: var(--ui-bg-muted);
-  color: var(--ui-text-muted);
-  font-size: 0.8125rem;
-  white-space: nowrap;
+  width: clamp(8rem, 14vw, 12.5rem);
 }
-.search-trigger:hover {
-  border-color: #a38481;
-  color: var(--ui-primary);
-}
-.search-trigger > span:first-child {
-  font-size: 1.02rem;
-}
-.search-trigger kbd {
-  margin-left: auto;
-  padding: 0.12rem 0.3rem;
-  font: inherit;
-  font-size: 0.66rem;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.25rem;
-  line-height: 1.15;
-}
-.bag-trigger {
-  position: relative;
-  margin-right: 0.15rem;
-}
-.bag-icon {
-  display: inline-flex;
-}
-.bag-count {
-  position: absolute;
-  inset: 0 0 auto auto;
-  min-width: 1rem;
-  height: 1rem;
-  padding-inline: 0.17rem;
-  display: grid;
-  place-items: center;
-  border-radius: 1rem;
-  background: var(--ui-primary);
-  color: white;
-  font-size: 0.61rem;
-  font-weight: 730;
-  box-shadow: 0 0 0 2px var(--color-paper);
-}
-.saved-link.router-link-active {
-  background: var(--soft-wine);
-  color: var(--ui-primary);
-}
+
 @media (max-width: 899px) {
   .nav-inner {
     grid-template-columns: auto 1fr auto;
-    gap: 0.46rem;
-  }
-  .mobile-menu {
-    margin-left: -0.52rem;
+    gap: 0.45rem;
   }
 }
+
 @media (max-width: 620px) {
-  .wordmark {
-    font-size: 1.55rem;
-  }
   .brand-zh {
     display: none;
   }
-  .nav-tools {
-    gap: 0.13rem;
+  .wordmark {
+    font-size: 1.55rem;
   }
   .search-trigger {
     width: 2.5rem;
-    height: 2.5rem;
     justify-content: center;
     padding: 0;
-    border: 0;
     background: transparent;
-  }
-  .search-trigger > span:not(:first-child),
-  .search-trigger kbd {
-    display: none;
-  }
-  .search-trigger :deep(.iconify) {
-    font-size: 1.15rem;
+    box-shadow: none;
   }
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import UBreadcrumb from '@nuxt/ui/components/Breadcrumb.vue'
@@ -221,10 +222,13 @@ function formatDate(value: string) {
           </div>
           <div class="buy-price">
             <strong class="money">{{ formatPrice(product.price) }}</strong>
-            <span
+            <UBadge
               v-if="product.discountPercentage && product.discountPercentage > 0"
+              color="neutral"
+              variant="soft"
+              class="text-toned"
               title="目录标注的折扣比例。演示结算按商品标价换算。"
-              >折扣 {{ product.discountPercentage }}%</span
+              >目录折扣 {{ product.discountPercentage }}%</UBadge
             >
           </div>
           <p class="store-note">人民币演示价格</p>
@@ -329,7 +333,7 @@ function formatDate(value: string) {
   display: grid;
   grid-template-columns: 1.17fr 0.83fr;
   align-items: start;
-  gap: clamp(2rem, 5.2vw, 6rem);
+  gap: clamp(1.6rem, 3.75vw, 4.5rem);
 }
 .detail-main {
   min-width: 0;
@@ -337,7 +341,10 @@ function formatDate(value: string) {
 .buy-panel {
   position: sticky;
   top: calc(var(--header-height) + 1.4rem);
-  padding-block: 0.75rem;
+  border: 1px solid var(--ui-border);
+  background: var(--color-surface);
+  border-radius: 0.85rem;
+  padding: clamp(1.22rem, 2.65vw, 2.6rem);
   min-width: 0;
 }
 .buy-category {
@@ -347,7 +354,7 @@ function formatDate(value: string) {
   margin-bottom: 0.68rem;
 }
 h1 {
-  font-size: clamp(2rem, 4vw, 4rem);
+  font-size: clamp(2rem, 3.55vw, 3.56rem);
   line-height: 1.19;
   font-weight: 660;
   letter-spacing: -0.033em;
@@ -377,14 +384,6 @@ h1 {
   font-weight: 735;
   font-size: clamp(1.9rem, 3vw, 3rem);
   letter-spacing: -0.045em;
-}
-.buy-price > span {
-  border-radius: 999px;
-  background: var(--soft-wine);
-  color: var(--ui-primary);
-  padding: 0.37rem 0.7rem;
-  font-size: 0.76rem;
-  font-weight: 675;
 }
 .product-description {
   color: #554641;
@@ -512,6 +511,8 @@ h1 {
     position: static;
     order: 1;
     padding: 0.2rem 0 0;
+    background: transparent;
+    border: 0;
   }
   .detail-notes {
     order: 2;

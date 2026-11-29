@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import UIcon from '@nuxt/ui/components/Icon.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
 import UCarousel from '@nuxt/ui/components/Carousel.vue'
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion-v'
-import { computed, ref, useTemplateRef } from 'vue'
+import { useReducedMotion } from 'motion-v'
+import { ref } from 'vue'
 import { categoryRoute } from '@/utils/collections'
 import living from '@/assets/editorial/living-edit.webp'
 import livingMobile from '@/assets/editorial/living-edit-mobile.webp'
@@ -15,6 +15,7 @@ const features = [
     category: 'furniture',
     label: '家居特辑',
     photo: living,
+    narrowPhoto: livingMobile,
     lines: ['把喜欢的', '带回生活。'],
     description: '从一把椅子到一盏灯，挑几件愿意每天相处的家居好物。',
     action: '探索家居选物',
@@ -38,317 +39,216 @@ const features = [
     action: '浏览笔记本电脑',
   },
 ]
-const index = ref(0)
-const hero = useTemplateRef('hero')
-const carousel = useTemplateRef('carousel')
-const current = computed(() => features[index.value] ?? features[0]!)
+const active = ref(0)
 const reduced = useReducedMotion()
-const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] })
-const photoY = useTransform(scrollYProgress, [0, 1], [0, 55])
-const transition = { duration: 0.68, ease: [0.22, 1, 0.36, 1] as const }
-
-function select(next: number) {
-  carousel.value?.emblaApi?.scrollTo((next + features.length) % features.length, reduced.value)
-}
+const arrow = (label: string) => ({
+  'aria-label': label,
+  size: 'lg' as const,
+  class:
+    'size-10 rounded-full bg-ink/65 text-white ring-white/40 hover:bg-white hover:text-ink focus-visible:outline-white',
+})
 </script>
 
 <template>
-  <section ref="hero" class="feature-hero" aria-label="生活方式专题" :data-feature="current.key">
-    <motion.div class="feature-photo" :style="{ y: reduced ? 0 : photoY }" aria-hidden="true">
-      <UCarousel
-        ref="carousel"
-        v-slot="{ item, index: slide }"
-        :items="features"
-        :fade="!reduced"
-        :watch-drag="!reduced"
-        :duration="reduced ? 0 : 24"
-        loop
-        class="h-full"
-        :ui="{ viewport: 'h-full', container: 'h-full ms-0', item: 'h-full ps-0' }"
-        @select="index = $event"
-      >
+  <section class="site-container hero-shell" :data-feature="features[active]?.key">
+    <UCarousel
+      v-slot="{ item, index }"
+      :items="features"
+      loop
+      arrows
+      dots
+      :fade="!reduced"
+      :duration="reduced ? 0 : 25"
+      :prev="arrow('上一个专题')"
+      :next="arrow('下一个专题')"
+      prev-icon="i-lucide-arrow-left"
+      next-icon="i-lucide-arrow-right"
+      aria-label="生活方式专题"
+      :ui="{
+        viewport: 'rounded-2xl bg-[#251913]',
+        container: 'ms-0',
+        item: 'ps-0',
+        controls: 'hero-controls',
+        arrows: 'flex gap-2 max-md:hidden',
+        prev: 'static translate-none',
+        next: 'static translate-none',
+        dots: 'static inset-auto gap-0',
+        dot: 'hero-dot focus-visible:outline-white',
+      }"
+      @select="active = $event"
+    >
+      <article class="hero-slide" :inert="index !== active" :aria-hidden="index !== active">
         <picture>
-          <source v-if="item.key === 'living'" media="(max-width: 600px)" :srcset="livingMobile" />
+          <source v-if="item.narrowPhoto" media="(max-width: 600px)" :srcset="item.narrowPhoto" />
           <img
             :src="item.photo"
             alt=""
-            :loading="slide === 0 ? 'eager' : 'lazy'"
-            :fetchpriority="slide === 0 ? 'high' : 'low'"
-            :class="'photo-' + item.key"
+            :fetchpriority="index === 0 ? 'high' : 'auto'"
             width="1672"
             height="941"
           />
         </picture>
-      </UCarousel>
-    </motion.div>
-    <div class="feature-shade" aria-hidden="true" />
-    <div class="site-container feature-interior">
-      <div class="feature-copy" aria-live="polite">
-        <AnimatePresence mode="wait">
-          <motion.div :key="current.key" :exit="{ opacity: 0 }" :transition="{ duration: 0.23 }">
-            <motion.p
-              class="feature-label"
-              :initial="reduced ? false : { opacity: 0, y: 8 }"
-              :animate="{ opacity: 1, y: 0 }"
-              :transition="transition"
-              ><span aria-hidden="true" />{{ current.label }}</motion.p
-            >
-            <h1 id="home-heading">
-              <span v-for="(line, lineIndex) in current.lines" :key="line" class="headline-line">
-                <motion.span
-                  :initial="reduced ? false : { y: '108%' }"
-                  :animate="{ y: '0%' }"
-                  :transition="{ ...transition, delay: 0.06 + lineIndex * 0.075 }"
-                  >{{ line }}</motion.span
-                >
-              </span>
-            </h1>
-            <motion.div
-              :initial="reduced ? false : { opacity: 0, y: 12 }"
-              :animate="{ opacity: 1, y: 0 }"
-              :transition="{ ...transition, delay: 0.21 }"
-            >
-              <p class="feature-description">{{ current.description }}</p>
-              <RouterLink class="feature-cta" :to="categoryRoute(current.category)">
-                {{ current.action }} <UIcon name="i-lucide-arrow-up-right" />
-              </RouterLink>
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      <div class="feature-controls" role="group" aria-label="切换专题">
-        <button
-          class="round-button feature-arrow"
-          type="button"
-          aria-label="上一个专题"
-          @click="select(index - 1)"
-        >
-          <UIcon name="i-lucide-arrow-left" />
-        </button>
-        <button
-          v-for="(item, slide) in features"
-          :key="item.key"
-          class="feature-dot"
-          type="button"
-          :aria-label="item.label"
-          :aria-pressed="index === slide"
-          @click="select(slide)"
-        >
-          <span />
-        </button>
-        <button
-          class="round-button feature-arrow"
-          type="button"
-          aria-label="下一个专题"
-          @click="select(index + 1)"
-        >
-          <UIcon name="i-lucide-arrow-right" />
-        </button>
-      </div>
-    </div>
+        <div class="hero-copy">
+          <p class="hero-label">{{ item.label }}</p>
+          <component :is="index === active ? 'h1' : 'p'" class="hero-title">
+            <span v-for="line in item.lines" :key="line" class="block">{{ line }}</span>
+          </component>
+          <p class="hero-description">{{ item.description }}</p>
+          <UButton
+            :to="categoryRoute(item.category)"
+            size="xl"
+            color="neutral"
+            variant="solid"
+            trailing-icon="i-lucide-arrow-up-right"
+            class="hero-cta rounded-full"
+          >
+            {{ item.action }}
+          </UButton>
+        </div>
+      </article>
+    </UCarousel>
   </section>
 </template>
 
 <style scoped>
-.feature-hero {
-  position: relative;
-  min-height: clamp(34rem, 43vw, 47rem);
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  background: #231713;
-  color: #fff7ed;
+.hero-shell {
+  padding-top: clamp(0.65rem, 1.45vw, 1.5rem);
 }
-.feature-photo,
-.feature-shade {
+
+.hero-slide {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: clamp(29rem, 38.5vw, 40rem);
+  padding: 3.2rem clamp(1.4rem, 5.6vw, 6rem) 4.75rem;
+  color: #fff7ef;
+}
+
+.hero-slide img,
+.hero-slide::before {
   position: absolute;
   inset: 0;
-}
-.feature-photo {
-  inset-block: -1rem -4rem;
-}
-.feature-photo picture,
-.feature-photo img {
-  display: block;
-  height: 100%;
   width: 100%;
+  height: 100%;
 }
-.feature-photo img {
+
+.hero-slide img {
+  z-index: -2;
   object-fit: cover;
-  object-position: 60% 56%;
+  object-position: center 55%;
 }
-.feature-shade {
-  pointer-events: none;
+
+.hero-slide::before {
+  z-index: -1;
+  content: '';
   background:
-    linear-gradient(90deg, #1d120cc9 0%, #1d120c57 39%, transparent 67%),
-    linear-gradient(0deg, #1d120c63, transparent 27%);
+    linear-gradient(90deg, #21130ed9, #21130e72 38%, #21130e08 68%),
+    linear-gradient(0deg, #21130e63, transparent 21%);
 }
-.feature-interior {
-  position: relative;
-  min-width: 0;
-  display: grid;
-  align-items: center;
-  pointer-events: none;
-  padding-block: 4.5rem 5.25rem;
+
+.hero-copy {
+  width: min(34rem, 100%);
 }
-.feature-copy {
-  min-width: 0;
-  max-width: 34rem;
+
+.hero-slide[aria-hidden='true'] .hero-copy {
+  visibility: hidden;
 }
-.feature-label {
-  display: flex;
-  align-items: center;
-  gap: 0.68rem;
-  margin-bottom: 1.15rem;
-  color: #f2d7c4;
-  font-size: 0.875rem;
+
+.hero-label {
+  margin-bottom: 1.05rem;
+  color: #f6d9c5;
+  font-size: 0.85rem;
   font-weight: 630;
-  letter-spacing: 0.095em;
+  letter-spacing: 0.12em;
 }
-.feature-label span {
-  width: 1.65rem;
-  height: 1px;
-  background: #e2ab8c;
-}
-h1 {
+
+.hero-title {
   font-family: var(--display);
   font-weight: 600;
-  font-size: clamp(3.55rem, 5.25vw, 6rem);
-  line-height: 1.25;
+  font-size: clamp(3.65rem, 5.15vw, 5.8rem);
+  line-height: 1.21;
 }
-.headline-line {
-  display: block;
-  overflow: hidden;
-  padding-block: 0.05em 0.04em;
-}
-.headline-line > span {
-  display: block;
-}
-.feature-description {
-  margin: 1.45rem 0 1.55rem;
-  max-width: 28rem;
+
+.hero-description {
+  width: min(25rem, 100%);
+  margin: 1.15rem 0 1.5rem;
   line-height: 1.75;
-  font-size: clamp(0.86rem, 1.2vw, 1.04rem);
-  color: #f0e0d3;
+  color: #f5e6da;
   text-wrap: pretty;
 }
-.feature-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.5rem;
-  min-height: 3.2rem;
-  padding: 0.65rem 1.32rem;
-  border: 1px solid #fff5ec;
-  border-radius: 999px;
-  background: #fff7ed;
-  color: #432721;
-  font-weight: 680;
-  font-size: 0.875rem;
-  pointer-events: auto;
-  transition:
-    color 200ms,
-    background 200ms;
+
+.hero-cta {
+  gap: 1.25rem;
+  min-height: 2.85rem;
+  padding-inline: 1.2rem;
+  color: #3e271f;
+  background: #fffcf5;
 }
-.feature-cta:hover {
-  color: #fff7ed;
-  background: #2115129c;
+
+.hero-cta:hover {
+  background: #f2e4d5;
 }
-.feature-cta:focus-visible,
-.feature-controls button:focus-visible {
-  outline-color: #fff7ed;
+
+.hero-cta:focus-visible {
+  outline-color: white;
 }
-.feature-controls {
+
+.hero-shell :deep(.hero-controls) {
   position: absolute;
-  right: var(--spacing-gutter);
-  bottom: 1.85rem;
+  inset: auto clamp(1rem, 2.5vw, 2.5rem) 1.2rem;
   display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.hero-shell :deep(.hero-controls button) {
   pointer-events: auto;
 }
-.feature-arrow {
-  background: #271a17a1;
-  color: #fff5ec;
-  border-color: #fff5ec6f;
-  margin-inline: 0.3rem;
-}
-.feature-arrow:hover:not(:disabled) {
-  color: #432721;
-  background: #fff7ed;
-}
-.feature-dot {
-  width: 1.5rem;
-  height: 2.75rem;
+
+.hero-shell :deep(.hero-dot) {
   display: grid;
   place-items: center;
-  color: #fff6e9;
+  width: 2rem;
+  height: 2.5rem;
+  background: transparent;
 }
-.feature-dot span {
-  display: block;
-  width: 0.35rem;
-  height: 0.35rem;
-  border-radius: 999px;
-  background: currentColor;
+
+.hero-shell :deep(.hero-dot::before) {
+  content: '';
+  width: 0.42rem;
+  height: 0.42rem;
+  background: #fff9f2;
+  border-radius: 99px;
   opacity: 0.65;
   transition:
-    width 220ms,
-    opacity 220ms;
+    width 200ms,
+    opacity 200ms;
 }
-.feature-dot[aria-pressed='true'] span {
-  width: 1.05rem;
+
+.hero-shell :deep(.hero-dot[aria-selected='true']::before) {
+  width: 1.2rem;
   opacity: 1;
 }
+
 @media (max-width: 767px) {
-  .feature-hero {
-    min-height: min(37rem, 69svh);
-  }
-  .feature-interior {
+  .hero-slide {
+    min-height: min(36rem, 69svh);
     align-items: end;
-    padding-block: 4rem 4.9rem;
   }
-  .feature-photo {
-    inset-block: -1rem 0;
+  .hero-slide::before {
+    background: linear-gradient(0deg, #21130efa, #21130e95 47%, transparent 90%);
   }
-  .feature-photo img {
-    object-position: 65% 50%;
+  .hero-slide img {
+    object-position: 62% 50%;
   }
-  .feature-photo .photo-living {
-    object-position: 61% 50%;
+  .hero-title {
+    font-size: clamp(2.55rem, 10.5vw, 4rem);
   }
-  .feature-shade {
-    background: linear-gradient(0deg, #1e120cf2 2%, #1e120caf 44%, #1e120c09 91%);
-  }
-  .feature-label {
-    margin-bottom: 0.6rem;
-    font-size: 0.78rem;
-  }
-  h1 {
-    font-size: clamp(2.65rem, 11.1vw, 4rem);
-  }
-  .feature-description {
-    margin: 0.72rem 0 1rem;
-    max-width: 18rem;
-    text-wrap: balance;
-  }
-  .feature-cta {
-    min-height: 2.75rem;
-    padding-inline: 1rem;
-  }
-  .feature-controls {
-    right: auto;
-    left: var(--spacing-gutter);
-    bottom: 0.75rem;
-  }
-  .feature-arrow {
-    display: none;
-  }
-  .feature-dot {
-    width: 1.9rem;
-  }
-}
-@media (max-width: 380px) {
-  .feature-hero {
-    min-height: 31rem;
+  .hero-description {
+    font-size: 0.9rem;
   }
 }
 </style>

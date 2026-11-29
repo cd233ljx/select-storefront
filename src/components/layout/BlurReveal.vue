@@ -1,18 +1,60 @@
 <script setup lang="ts">
-// Adapted from Inspira UI Blur Reveal (MIT). See public/third-party-notices.txt.
-import { motion, useReducedMotion } from 'motion-v'
+// From the Inspira UI Blur Reveal registry (MIT). See public/third-party-notices.txt.
+import { Motion, useReducedMotion } from 'motion-v'
+import { useSlots } from 'vue'
 
-withDefaults(defineProps<{ delay?: number }>(), { delay: 0 })
+interface Props {
+  duration?: number
+  delay?: number
+  blur?: string
+  yOffset?: number
+  class?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  duration: 0.5,
+  delay: 0.08,
+  blur: '3px',
+  yOffset: 10,
+  class: '',
+})
+
+const slots = useSlots()
 const reduced = useReducedMotion()
+
+function getInitial() {
+  return {
+    opacity: 0,
+    filter: `blur(${props.blur})`,
+    y: props.yOffset,
+  }
+}
+
+function getAnimate() {
+  return {
+    opacity: 1,
+    filter: `blur(0px)`,
+    y: 0,
+  }
+}
 </script>
 
 <template>
-  <motion.div
-    :initial="reduced ? false : { opacity: 0, filter: 'blur(5px)', y: 17 }"
-    :while-in-view="{ opacity: 1, filter: 'blur(0px)', y: 0 }"
-    :in-view-options="{ once: true, amount: 0.16 }"
-    :transition="{ duration: 0.56, delay, ease: [0.22, 1, 0.36, 1] }"
-  >
-    <slot />
-  </motion.div>
+  <div :class="props.class">
+    <Motion
+      v-for="(child, index) in slots.default?.()"
+      :key="index"
+      as="div"
+      :initial="reduced ? false : getInitial()"
+      :while-in-view="getAnimate()"
+      :in-view-options="{ once: true, amount: 0.14 }"
+      :transition="{
+        duration: props.duration,
+        ease: [0.22, 1, 0.36, 1],
+        delay: props.delay * index,
+      }"
+    >
+      <component :is="child" />
+    </Motion>
+  </div>
 </template>

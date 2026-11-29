@@ -33,7 +33,7 @@ pnpm dev
 | `/cart`         | 购物袋增减、移除、清空和金额汇总，与全局抽屉同步                                 |
 | `/checkout`     | 大陆手机号、省市区县、详细地址、订单摘要与模拟下单反馈                           |
 
-Spotlight 可用 Ctrl/Cmd + K 打开，支持方向键选择、Enter 打开和 Esc 关闭。最近使用的最多五个搜索词保存在当前浏览器，可在面板中清除。商品图、相册和精选区支持触控。系统开启减少动态效果时，视差、飞入购物袋和布局动效停用，切换直接完成。
+Spotlight 可用 Ctrl/Cmd + K 打开，支持方向键选择、Enter 打开和 Esc 关闭。最近使用的最多五个搜索词保存在当前浏览器，可在面板中清除。商品相册支持拖动切换，全屏查看支持键盘、缩放和手势。开启系统的减少动态效果设置后，轮播按钮为即时切换，布局、飞入购物袋和数字动效跟随系统设置。
 
 ## 商品数据与检索
 
@@ -51,13 +51,13 @@ Spotlight 可用 Ctrl/Cmd + K 打开，支持方向键选择、Enter 打开和 E
 
 ## 视觉与交互
 
-- 首页用整幅摄影、中文衬线标题、分层揭示和轻量视差建立品牌主视觉。专题与精选商品由 Nuxt UI Carousel 的 Embla 实现触控切换。页内滚动揭示改编自 Inspira UI Blur Reveal。
-- 使用现有 Nuxt UI 中文 Locale 及 Accordion、Slider、Command Palette、Modal、Slideover、Pagination 和 Form。Motion for Vue 驱动专题切换、预览图衔接、相册切图、飞入购物袋、图标反馈和移除过渡。列表复用 Vue TransitionGroup 的布局位移动效，合计金额使用 VueUse 过渡。
-- 调研 Apple 中国的主题与分类层级、小米商城的品类导航、Nike 中国的专题构图、宜家的空间选购和网易严选的品类组织。动效及商品卡交互参考 Vue Bits、Inspira UI、HyperUI 和 Storefront UI。 [Apple 中国](https://www.apple.com.cn/store) [小米商城](https://m.mi.com/category) [Nike 中国](https://www.nike.com.cn/) [宜家中国](https://www.ikea.cn/cn/zh/) [网易严选](https://you.163.com/) [Vue Bits](https://vue-bits.dev/get-started/introduction) [Storefront UI](https://alokai.com/product/storefront-ui)
+- 首页由统一边距的专题摄影、品类入口、精选滑轨和生活专题组成。Nuxt UI Carousel 通过 Embla 承载图文切换、拖动和箭头状态。生活专题使用官方 Registry 的 Inspira UI Blur Reveal。 [Carousel](https://ui.nuxt.com/docs/components/carousel) [Embla Fade](https://www.embla-carousel.com/docs/v8/plugins/fade) [Blur Reveal Registry](https://inspira-ui.com/r/blur-reveal.json)
+- 桌面导航使用 Nuxt UI NavigationMenu，Spotlight 复用 Command Palette 和快捷键，结算地址分级选择使用可检索的 SelectMenu。商品详情用 PhotoSwipe 查看原图。Motion for Vue 驱动预览衔接、商品网格、购物袋行和加购反馈。NumberFlow 按位过渡人民币合计。 [NavigationMenu](https://ui.nuxt.com/docs/components/navigation-menu) [PhotoSwipe](https://photoswipe.com/) [Motion for Vue](https://motion.dev/docs/vue) [NumberFlow](https://number-flow.barvian.me/vue)
+- 设计对照包括 Apple 中国的分类入口，Nike 的摄影构图，小米商城和网易严选的品类导航，宜家的场景导购，以及 Aesop 的暖色留白。 [Apple 中国](https://www.apple.com.cn/store) [Nike 中国](https://www.nike.com.cn/) [小米商城](https://www.mi.com/shop) [网易严选](https://you.163.com/) [宜家中国](https://www.ikea.cn/cn/zh/) [Aesop 中国](https://www.aesop.com.cn/) [Baymard 商品页](https://baymard.com/ecommerce-design-examples/41-product-page)
 
 ## 第三方组件与素材
 
-- Inspira UI Blur Reveal、Nuxt UI、Embla、Motion for Vue 和从前期保留署名的 HyperUI 为 MIT 许可。Vue Bits 的参考站使用 MIT + Commons Clause。Lucide 使用 ISC 许可，Feather 衍生图标保留原 MIT 署名。构建会在 `dist/bundle-licenses.md` 生成 JavaScript 依赖许可。 [Inspira UI 源码](https://github.com/unovue/inspira-ui) [Blur Reveal 文档](https://v1.inspira-ui.pages.dev/components/text-animations/blur-reveal) [Nuxt UI Carousel](https://ui.nuxt.com/docs/components/carousel) [Motion for Vue](https://motion.dev/docs/vue)
+- Inspira UI Blur Reveal 的源文件取自官方 Registry，适配了 Vue 插槽渲染、首次进入视口及减少动态效果设置。Nuxt UI、Embla、Motion for Vue、PhotoSwipe、NumberFlow 和前期保留署名的 HyperUI 使用 MIT 许可。Lucide 使用 ISC 许可，Feather 衍生图标保留原 MIT 署名。构建会在 `dist/bundle-licenses.md` 生成 JavaScript 依赖许可。 [Inspira UI 源码](https://github.com/unovue/inspira-ui) [PhotoSwipe 源码](https://github.com/dimsemenov/PhotoSwipe) [NumberFlow 源码](https://github.com/barvian/number-flow)
 - Inter 和由 Noto Serif SC 派生的站内标题字形子集使用 SIL Open Font License 1.1。主要中文界面使用系统字体。地址源为 Administrative-divisions-of-China 的 2023 年 9 月快照，数据项目使用 WTFPL 2.0。许可文本随站点发布。 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) [行政区划数据](https://github.com/modood/Administrative-divisions-of-China/tree/dc3a1d7acd85ca1b0979543e9259604142c52e8e) [第三方许可](public/third-party-notices.txt)
 - `src/assets/editorial/` 中的客厅、香氛与书桌场景由内置 ImageGen 生成并以 WebP 格式随站点提供，用于专题视觉。客厅封面另带窄屏版本。商品图和首页分类中的商品图来自 DummyJSON CDN，图片及商标适用各自权利人的条款。 [DummyJSON 代码许可](https://github.com/Ovi/DummyJSON/blob/master/LICENSE)
 

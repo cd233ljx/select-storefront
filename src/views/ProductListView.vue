@@ -13,7 +13,7 @@ import USlideover from '@nuxt/ui/components/Slideover.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import type { ProductListRequest } from '@/api/products'
-import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
+import { createReusableTemplate, useDebounceFn, useMediaQuery } from '@vueuse/core'
 import { categories as localCategories, categoryName } from '@/utils/collections'
 import ProductSkeleton from '@/components/products/ProductSkeleton.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
@@ -88,13 +88,13 @@ const minPrice = ref(filters.value.min)
 const maxPrice = ref(filters.value.max)
 const priceError = ref('')
 const composing = ref(false)
-let searchTimer: ReturnType<typeof setTimeout> | undefined
+const searchDebounced = useDebounceFn(submitSearch, 320)
 
 watch(mobile, () => (drawer.value = false))
 watch(
   () => route.fullPath,
   () => {
-    clearTimeout(searchTimer)
+    searchDebounced.cancel()
     composing.value = false
     search.value = filters.value.q
   },
@@ -104,10 +104,10 @@ watch([() => filters.value.min, () => filters.value.max], ([min, max]) => {
   maxPrice.value = max
   priceError.value = ''
 })
-onScopeDispose(() => clearTimeout(searchTimer))
+onScopeDispose(searchDebounced.cancel)
 
 function changeFilters(changes: Partial<typeof filters.value>) {
-  clearTimeout(searchTimer)
+  searchDebounced.cancel()
   const next = {
     ...filters.value,
     q: composing.value ? filters.value.q : search.value.trim(),
@@ -129,12 +129,11 @@ function submitSearch() {
 }
 function updateSearch(value: string) {
   search.value = value
-  clearTimeout(searchTimer)
-  if (!composing.value) searchTimer = setTimeout(submitSearch, 320)
+  if (!composing.value) void searchDebounced()
 }
 function startComposition() {
   composing.value = true
-  clearTimeout(searchTimer)
+  searchDebounced.cancel()
 }
 function finishComposition(event: CompositionEvent) {
   composing.value = false
@@ -153,7 +152,7 @@ function applyPrices() {
   changeFilters({ min, max })
 }
 function clearFilters() {
-  clearTimeout(searchTimer)
+  searchDebounced.cancel()
   search.value = ''
   minPrice.value = ''
   maxPrice.value = ''
@@ -273,15 +272,18 @@ const chips = computed(() => {
     <header class="catalog-intro">
       <h1 id="products-heading" class="page-title">{{ categoryTitle }}</h1>
       <nav aria-label="常用商品分类" class="category-shortcuts">
-        <button
+        <UButton
           v-for="slug in shortcuts"
           :key="slug"
           type="button"
+          :color="filters.category === slug ? 'primary' : 'neutral'"
+          :variant="filters.category === slug ? 'soft' : 'ghost'"
+          class="min-h-9 shrink-0 rounded-full px-3.5"
           :aria-pressed="filters.category === slug"
           @click="changeFilters({ category: slug })"
         >
           {{ slug ? categoryName(slug) : '全部' }}
-        </button>
+        </UButton>
       </nav>
     </header>
 
@@ -382,13 +384,7 @@ const chips = computed(() => {
             {{ failed ? '商品加载失败' : updating ? '更新中…' : '共 ' + total + ' 件商品' }}
           </p>
           <div class="catalog-actions">
-            <USlideover
-              v-if="mobile"
-              v-model:open="drawer"
-              side="left"
-              title="筛选商品"
-              :ui="{ header: 'panel-header', title: 'panel-title' }"
-            >
+            <USlideover v-if="mobile" v-model:open="drawer" side="left" title="筛选商品">
               <UButton variant="outline" icon="i-lucide-sliders-horizontal">筛选</UButton>
               <template #body>
                 <div v-if="chips.length || filters.sort" class="mb-2 flex justify-end">
@@ -415,15 +411,19 @@ const chips = computed(() => {
         </div>
 
         <div v-if="chips.length" class="filter-chips">
-          <button
+          <UButton
             v-for="chip in chips"
             :key="chip.key"
             type="button"
+            size="sm"
+            variant="soft"
+            trailing-icon="i-lucide-x"
+            class="max-w-full rounded-full"
             :aria-label="'清除 ' + chip.label"
             @click="changeFilters({ [chip.key]: '' })"
           >
-            <span>{{ chip.label }}</span><UIcon name="i-lucide-x" />
-          </button>
+            <span class="truncate">{{ chip.label }}</span>
+          </UButton>
         </div>
         <ProductSkeleton v-if="updating && (!results.length || isCorrectingPage)" />
         <UEmpty
@@ -471,38 +471,15 @@ const chips = computed(() => {
   --product-columns: 3;
 }
 .catalog-intro {
-  margin-block: 1rem clamp(1.35rem, 2.75vw, 2.6rem);
-  border-radius: 0.82rem;
-  padding: clamp(1.15rem, 3.2vw, 2.9rem);
-  background: linear-gradient(105deg, #f4e8e2, #f2e7e6 54%, #ecd7d6);
-  overflow: hidden;
+  margin-block: 0.8rem clamp(1.3rem, 2.3vw, 2.15rem);
+  padding-block: 0.15rem 0.9rem;
+  border-bottom: 1px solid var(--ui-border);
 }
 .category-shortcuts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.48rem;
-  margin-top: 1.1rem;
-}
-.category-shortcuts button {
-  padding: 0.52rem 0.91rem;
-  border: 1px solid #dac6c0;
-  border-radius: 999px;
-  font-size: 0.81rem;
-  font-weight: 580;
-  background: #fffaf592;
-  white-space: nowrap;
-  transition:
-    background 190ms,
-    border-color 190ms;
-}
-.category-shortcuts button:hover {
-  border-color: var(--ui-primary);
-  color: var(--ui-primary);
-}
-.category-shortcuts button[aria-pressed='true'] {
-  background: var(--ui-primary);
-  border-color: var(--ui-primary);
-  color: #fff;
+  gap: 0.3rem;
+  margin-top: 0.78rem;
 }
 .catalog-layout {
   display: grid;
@@ -512,7 +489,7 @@ const chips = computed(() => {
 }
 .filter-sidebar {
   padding: 1.1rem 1rem 0.55rem;
-  background: #fffdf9;
+  background: var(--color-surface);
   border: 1px solid var(--ui-border);
   border-radius: 0.75rem;
   position: sticky;
@@ -566,25 +543,6 @@ const chips = computed(() => {
   flex-wrap: wrap;
   gap: 0.46rem;
   margin-bottom: 0.9rem;
-}
-.filter-chips button {
-  max-width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.42rem;
-  border-radius: 999px;
-  padding: 0.38rem 0.64rem;
-  background: var(--soft-wine);
-  color: var(--ui-primary);
-  font-size: 0.76rem;
-}
-.filter-chips button span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.filter-chips button:hover {
-  background: #f1d7de;
 }
 @media (min-width: 1480px) {
   .catalog-page {

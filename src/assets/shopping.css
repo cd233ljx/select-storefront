@@ -7,8 +7,8 @@
 .order-summary {
   display: grid;
   gap: 0.9rem;
-  background: #f6ece6;
-  border: 1px solid #ecded5;
+  background: var(--ui-bg-muted);
+  border: 1px solid var(--ui-border);
   border-radius: 0.85rem;
   padding: clamp(1rem, 2.8vw, 2rem);
   position: sticky;

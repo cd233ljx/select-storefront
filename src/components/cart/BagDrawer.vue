@@ -27,10 +27,7 @@ const focusEvents = useDialogFocus(() => bagOpen.value, '[data-bag]')
     :title="'购物袋 · ' + cart.totalQuantity + ' 件'"
     :ui="{
       content: 'sm:max-w-[30rem]',
-      header: 'panel-header',
-      title: 'panel-title',
       body: 'pt-0 sm:pt-0',
-      footer: 'bg-muted',
     }"
   >
     <template #body>

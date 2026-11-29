@@ -12,10 +12,20 @@ export default defineConfig({
       ui: {
         colors: { neutral: 'stone' },
         modal: {
+          slots: {
+            content: 'rounded-xl',
+            header: 'min-h-14 border-b border-default px-5 py-3 sm:px-6 sm:py-3.5',
+            title: 'text-base font-bold',
+          },
           variants: { overlay: { true: { overlay: 'bg-[#251718]/50 backdrop-blur-[2px]' } } },
         },
         slideover: {
-          slots: { overlay: 'bg-[#251718]/50 backdrop-blur-[2px]' },
+          slots: {
+            overlay: 'bg-[#251718]/50 backdrop-blur-[2px]',
+            header: 'min-h-14 border-b border-default px-5 py-3 sm:px-6 sm:py-3.5',
+            title: 'text-base font-bold',
+            footer: 'border-t border-default bg-muted',
+          },
         },
       },
     }),

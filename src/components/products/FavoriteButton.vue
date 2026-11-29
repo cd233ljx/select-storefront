@@ -1,48 +1,43 @@
 <script setup lang="ts">
+import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import { animate, useReducedMotion } from 'motion-v'
+import { motion } from 'motion-v'
+import { computed } from 'vue'
 import type { ProductSummary } from '@/api/products'
 import { useWishlistStore } from '@/stores/wishlist'
 import { productName } from '@/utils/productLocale'
 
 const props = defineProps<{ product: ProductSummary }>()
-const saved = useWishlistStore()
-const reduced = useReducedMotion()
-
-function toggle(event: MouseEvent) {
-  saved.toggle(props.product)
-  const button = event.currentTarget
-  if (button instanceof HTMLButtonElement && saved.contains(props.product.id) && !reduced.value) {
-    animate(button, { scale: [0.9, 1.17, 1] }, { duration: 0.32, ease: 'easeOut' })
-  }
-}
+const wishlist = useWishlistStore()
+const saved = computed(() => wishlist.contains(props.product.id))
 </script>
 
 <template>
-  <button
+  <UButton
     type="button"
-    class="icon-button favorite"
-    :class="{ 'is-saved': saved.contains(product.id) }"
-    :aria-label="(saved.contains(product.id) ? '取消收藏 ' : '收藏 ') + productName(product)"
-    :aria-pressed="saved.contains(product.id)"
-    @click="toggle"
+    :color="saved ? 'primary' : 'neutral'"
+    :variant="saved ? 'soft' : 'outline'"
+    class="favorite size-11 justify-center rounded-full bg-elevated p-0"
+    :aria-label="(saved ? '取消收藏 ' : '收藏 ') + productName(product)"
+    :aria-pressed="saved"
+    @click="wishlist.toggle(product)"
   >
-    <UIcon name="i-lucide-heart" />
-  </button>
+    <motion.span
+      class="inline-flex"
+      :initial="false"
+      :animate="saved ? { scale: [1, 1.22, 1] } : { scale: 1 }"
+      :transition="{ duration: 0.28, ease: 'easeOut' }"
+    >
+      <UIcon name="i-lucide-heart" mode="svg" class="size-[1.1rem]" />
+    </motion.span>
+  </UButton>
 </template>
 
 <style scoped>
-.favorite {
-  background: #fffdf7;
-  border: 1px solid #e3d8d3;
-  color: #5d3c3a;
+.favorite[aria-pressed='true'] {
+  background: var(--soft-wine);
 }
-.favorite.is-saved {
-  color: #822f42;
-  background: #f7dfe7;
-  border-color: #f7dfe7;
-}
-.favorite.is-saved :deep(svg) {
+.favorite[aria-pressed='true'] :deep(svg) {
   fill: currentColor;
 }
 </style>

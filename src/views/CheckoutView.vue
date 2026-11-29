@@ -5,7 +5,7 @@ import UForm from '@nuxt/ui/components/Form.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import UTextarea from '@nuxt/ui/components/Textarea.vue'
-import USelect from '@nuxt/ui/components/Select.vue'
+import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import type { FormErrorEvent } from '@nuxt/ui'
@@ -38,6 +38,7 @@ const form = reactive({ ...emptyAddress })
 const cities = computed(() => mainlandCities(form.province))
 const districts = computed(() => mainlandDistricts(form.province, form.city))
 const receipt = ref<{ quantity: number; total: number }>()
+const triedSubmit = ref(false)
 const heading = useTemplateRef('heading')
 
 function pickProvince(value: string) {
@@ -59,8 +60,10 @@ async function submit() {
   heading.value?.focus()
 }
 
-function focusError(event: FormErrorEvent) {
+async function focusError(event: FormErrorEvent) {
+  triedSubmit.value = true
   const first = event.errors[0]?.id
+  await nextTick()
   if (first) document.getElementById(first)?.focus()
 }
 </script>
@@ -112,7 +115,8 @@ function focusError(event: FormErrorEvent) {
       v-else
       :state="form"
       :validate="validateCheckout"
-      :validate-on="['blur', 'change', 'input']"
+      :validate-on="triedSubmit ? ['input'] : []"
+      :validate-on-input-delay="0"
       class="order-layout"
       @submit="submit"
       @error="focusError"
@@ -120,7 +124,7 @@ function focusError(event: FormErrorEvent) {
       <section class="checkout-fields" aria-labelledby="shipping-heading">
         <h2 id="shipping-heading">收货信息</h2>
         <div class="recipient-fields">
-          <UFormField label="收货人姓名" name="name" required>
+          <UFormField label="收货人姓名" name="name" required eager-validation>
             <UInput
               v-model="form.name"
               size="lg"
@@ -130,7 +134,7 @@ function focusError(event: FormErrorEvent) {
               maxlength="80"
             />
           </UFormField>
-          <UFormField label="手机号" name="phone" required>
+          <UFormField label="手机号" name="phone" required eager-validation>
             <UInput
               v-model="form.phone"
               size="lg"
@@ -144,19 +148,20 @@ function focusError(event: FormErrorEvent) {
           </UFormField>
         </div>
         <div class="region-fields" role="group" aria-label="收货地区">
-          <UFormField label="省份" name="province" required>
-            <USelect
+          <UFormField label="省份" name="province" required eager-validation>
+            <USelectMenu
               aria-label="省份"
               :model-value="form.province || undefined"
               :items="mainlandProvinces"
               size="lg"
               class="w-full"
               placeholder="选择省份"
+              :search-input="{ placeholder: '搜索省份' }"
               @update:model-value="pickProvince"
             />
           </UFormField>
-          <UFormField label="城市" name="city" required>
-            <USelect
+          <UFormField label="城市" name="city" required eager-validation>
+            <USelectMenu
               aria-label="城市"
               :model-value="form.city || undefined"
               :items="cities"
@@ -164,11 +169,12 @@ function focusError(event: FormErrorEvent) {
               class="w-full"
               :disabled="!form.province"
               placeholder="选择城市"
+              :search-input="{ placeholder: '搜索城市' }"
               @update:model-value="pickCity"
             />
           </UFormField>
-          <UFormField label="区县" name="district" required>
-            <USelect
+          <UFormField label="区县" name="district" required eager-validation>
+            <USelectMenu
               aria-label="区县"
               :model-value="form.district || undefined"
               :items="districts"
@@ -176,11 +182,12 @@ function focusError(event: FormErrorEvent) {
               class="w-full"
               :disabled="!form.city"
               placeholder="选择区县"
+              :search-input="{ placeholder: '搜索区县' }"
               @update:model-value="form.district = $event"
             />
           </UFormField>
         </div>
-        <UFormField label="详细收货地址" name="address" required>
+        <UFormField label="详细收货地址" name="address" required eager-validation>
           <UTextarea
             v-model="form.address"
             size="lg"
@@ -227,7 +234,7 @@ function focusError(event: FormErrorEvent) {
   padding: clamp(1rem, 3vw, 2.1rem);
   border: 1px solid var(--color-rule);
   border-radius: 0.85rem;
-  background: #fffdf9;
+  background: var(--color-surface);
 }
 .checkout-fields h2 {
   font-size: 1.23rem;
@@ -272,9 +279,9 @@ function focusError(event: FormErrorEvent) {
   gap: 1rem;
   padding: clamp(2.2rem, 6vw, 5.7rem) 1.25rem;
   text-align: center;
-  border: 1px solid #eee1d9;
+  border: 1px solid var(--ui-border);
   border-radius: 1.1rem;
-  background: radial-gradient(ellipse at top, #f0d9d7, #f8f1eb 66%);
+  background: var(--ui-bg-muted);
 }
 .receipt-icon {
   display: grid;

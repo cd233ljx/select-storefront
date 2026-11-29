@@ -2,7 +2,7 @@
 import UCarousel from '@nuxt/ui/components/Carousel.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
-import { computed, useTemplateRef, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useReducedMotion } from 'motion-v'
 import FeatureHero from '@/components/layout/FeatureHero.vue'
 import BlurReveal from '@/components/layout/BlurReveal.vue'
@@ -32,22 +32,14 @@ const inventory = computed(
   () => new Map(data.value?.products.map((product) => [product.id, product])),
 )
 const featured = computed(() => picks.flatMap((id) => inventory.value.get(id) ?? []))
-const rail = useTemplateRef('rail')
-const railNavigation = ref({ prev: false, next: false })
 const reduced = useReducedMotion()
-function updateRail(): void {
-  const api = rail.value?.emblaApi
-  railNavigation.value = {
-    prev: api?.canScrollPrev() ?? false,
-    next: api?.canScrollNext() ?? false,
+function railArrow(label: string) {
+  return {
+    'aria-label': label,
+    size: 'lg' as const,
+    class: 'size-10 rounded-full bg-elevated justify-center',
   }
 }
-function scrollRail(direction: 'prev' | 'next'): void {
-  const api = rail.value?.emblaApi
-  if (direction === 'prev') api?.scrollPrev(reduced.value)
-  else api?.scrollNext(reduced.value)
-}
-watch(() => rail.value?.emblaApi, updateRail, { flush: 'post' })
 const stories = [
   {
     category: 'fragrances',
@@ -109,58 +101,44 @@ const stories = [
         </ul>
       </section>
 
-      <BlurReveal>
-        <section class="featured-section" aria-labelledby="featured">
-          <div class="home-section-head">
-            <h2 id="featured" class="section-title">编辑精选</h2>
-            <div
-              v-if="featured.length"
-              class="rail-controls"
-              role="group"
-              aria-label="浏览精选商品"
-            >
-              <button
-                type="button"
-                class="round-button"
-                aria-label="上一组精选"
-                :disabled="!railNavigation.prev"
-                @click="scrollRail('prev')"
-              >
-                <UIcon name="i-lucide-arrow-left" />
-              </button>
-              <button
-                type="button"
-                class="round-button"
-                aria-label="下一组精选"
-                :disabled="!railNavigation.next"
-                @click="scrollRail('next')"
-              >
-                <UIcon name="i-lucide-arrow-right" />
-              </button>
-            </div>
-          </div>
-          <ProductSkeleton v-if="isPending" rail />
-          <UEmpty
-            v-else-if="!data"
-            class="message-state"
-            title="精选商品暂时无法加载"
-            description="请检查网络连接后重试。"
-            :actions="[{ label: '重试', onClick: () => refetch() }]"
-          />
-          <UCarousel
-            v-else-if="featured.length"
-            ref="rail"
-            v-slot="{ item }"
-            :items="featured"
-            :duration="reduced ? 0 : 26"
-            :ui="{ container: '-ms-3 pb-3', item: 'basis-[64%] ps-3 sm:basis-[39%] lg:basis-1/4' }"
-            @select="updateRail"
-          >
-            <ProductCard :product="item" />
-          </UCarousel>
-          <p v-else class="store-note">当前没有可展示的精选商品。</p>
-        </section>
-      </BlurReveal>
+      <section class="featured-section" aria-labelledby="featured">
+        <div class="home-section-head">
+          <h2 id="featured" class="section-title">编辑精选</h2>
+        </div>
+        <ProductSkeleton v-if="isPending" rail />
+        <UEmpty
+          v-else-if="!data"
+          class="message-state"
+          title="精选商品暂时无法加载"
+          description="请检查网络连接后重试。"
+          :actions="[{ label: '重试', onClick: () => refetch() }]"
+        />
+        <UCarousel
+          v-else-if="featured.length"
+          v-slot="{ item }"
+          :items="featured"
+          align="start"
+          slides-to-scroll="auto"
+          :duration="reduced ? 0 : 26"
+          :prev="railArrow('上一组精选')"
+          :next="railArrow('下一组精选')"
+          prev-icon="i-lucide-arrow-left"
+          next-icon="i-lucide-arrow-right"
+          aria-label="编辑精选商品"
+          arrows
+          :ui="{
+            container: '-ms-4 pb-3',
+            item: 'basis-[64%] ps-4 sm:basis-[39%] lg:basis-[27%] xl:basis-1/4',
+            controls: 'absolute end-0 -top-[3.48rem]',
+            arrows: 'flex gap-2',
+            prev: 'static translate-none',
+            next: 'static translate-none',
+          }"
+        >
+          <ProductCard :product="item" />
+        </UCarousel>
+        <p v-else class="store-note">当前没有可展示的精选商品。</p>
+      </section>
 
       <BlurReveal>
         <section id="edits" class="story-section" aria-labelledby="stories">
@@ -200,7 +178,7 @@ const stories = [
 }
 .featured-section,
 .story-section {
-  padding-top: var(--spacing-section);
+  margin-top: clamp(2.8rem, 5vw, 5.25rem);
 }
 .home-section-head {
   display: flex;
@@ -219,7 +197,7 @@ const stories = [
   display: block;
   position: relative;
   overflow: hidden;
-  min-height: clamp(8.5rem, 12vw, 11rem);
+  min-height: clamp(7.75rem, 10.5vw, 10rem);
   border-radius: 0.72rem;
   background: #eee5df;
   isolation: isolate;
@@ -242,10 +220,10 @@ const stories = [
 }
 .department-card img {
   position: absolute;
-  right: -3%;
-  bottom: -12%;
-  width: 65%;
-  height: 110%;
+  right: 0;
+  bottom: 0;
+  width: 59%;
+  height: 91%;
   object-fit: contain;
   mix-blend-mode: multiply;
   pointer-events: none;
@@ -277,14 +255,10 @@ const stories = [
   color: #9c837e;
   opacity: 0.72;
 }
-.rail-controls {
-  display: flex;
-  gap: 0.5rem;
-}
 .story-grid {
   display: grid;
-  grid-template-columns: 1.48fr 1fr;
-  grid-template-rows: repeat(2, minmax(13rem, 17rem));
+  grid-template-columns: 1.21fr 1fr;
+  grid-template-rows: repeat(2, minmax(11rem, 15rem));
   gap: 0.9rem;
 }
 .story-tile {
@@ -356,6 +330,41 @@ const stories = [
 .story-tile:hover .story-arrow {
   color: #412820;
   background: #fff7ed;
+}
+@media (min-width: 768px) {
+  .story-tile:not(.story-scent) {
+    display: flex;
+    align-items: end;
+    background: #efe7dd;
+    color: var(--color-ink);
+  }
+  .story-tile.story-living {
+    background: #eddfd9;
+  }
+  .story-tile:not(.story-scent) img {
+    inset: 0 0 0 auto;
+    width: 55%;
+    object-position: 75% center;
+  }
+  .story-tile:not(.story-scent)::after {
+    content: none;
+  }
+  .story-tile:not(.story-scent) .story-copy {
+    position: relative;
+    width: 45%;
+    align-items: start;
+    flex-direction: column;
+    padding: clamp(0.9rem, 1.8vw, 1.75rem);
+  }
+  .story-tile:not(.story-scent) h3 {
+    font-size: clamp(1.2rem, 1.8vw, 2rem);
+  }
+  .story-tile:not(.story-scent) p {
+    color: var(--ui-text-muted);
+  }
+  .story-tile:not(.story-scent) .story-arrow {
+    border-color: #b49b8e;
+  }
 }
 @media (max-width: 767px) {
   .home-section-head {

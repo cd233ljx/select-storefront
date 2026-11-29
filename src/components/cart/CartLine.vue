@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UIcon from '@nuxt/ui/components/Icon.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
 import { motion } from 'motion-v'
 import { bagOpen } from '@/composables/useShopping'
 import { useCartStore, type CartItem } from '@/stores/cart'
@@ -53,15 +53,16 @@ const present = computed(() => cart.items.some(({ id }) => id === props.item.id)
     </div>
     <div class="line-end">
       <strong class="money">{{ formatFen(fen * item.quantity) }}</strong>
-      <button
+      <UButton
         type="button"
-        class="icon-button"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-trash-2"
+        class="size-10 justify-center rounded-full text-muted hover:text-primary"
         data-line-remove
         :aria-label="'移除 ' + name"
         @click="emit('remove', $event)"
-      >
-        <UIcon name="i-lucide-trash-2" />
-      </button>
+      />
     </div>
   </motion.li>
 </template>
@@ -118,9 +119,6 @@ const present = computed(() => cart.items.some(({ id }) => id === props.item.id)
   font-size: clamp(0.83rem, 1.4vw, 1.12rem);
   font-weight: 730;
   white-space: nowrap;
-}
-.line-end .icon-button {
-  color: var(--ui-text-muted);
 }
 @media (max-width: 500px) {
   .bag-line {

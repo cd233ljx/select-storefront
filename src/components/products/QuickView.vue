@@ -3,7 +3,7 @@ import { useDialogFocus } from '@/composables/useDialogFocus'
 import UModal from '@nuxt/ui/components/Modal.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import { animate, useReducedMotion } from 'motion-v'
+import { motion } from 'motion-v'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { preview, useShopping } from '@/composables/useShopping'
 import { categoryName } from '@/utils/collections'
@@ -16,33 +16,11 @@ import ProductImage from './ProductImage.vue'
 const { remaining, add } = useShopping()
 const qty = ref(1)
 const picture = useTemplateRef('picture')
-const reduced = useReducedMotion()
 const product = computed(() => preview.value?.product)
 const left = computed(() => (product.value ? remaining(product.value) : 0))
 
 watch(preview, () => (qty.value = 1))
 watch(left, (n) => (qty.value = Math.max(1, Math.min(qty.value, n))))
-watch(
-  picture,
-  (element) => {
-    const from = preview.value?.origin
-    if (!element || !from || reduced.value) return
-    const to = element.getBoundingClientRect()
-    const x = (from.left + from.width / 2 - to.left - to.width / 2) * 0.2
-    const y = (from.top + from.height / 2 - to.top - to.height / 2) * 0.2
-    animate(
-      element,
-      {
-        scale: [Math.max(0.68, Math.min(0.95, from.width / (to.width || 1))), 1],
-        x: [Math.max(-96, Math.min(96, x)), 0],
-        y: [Math.max(-72, Math.min(72, y)), 0],
-        opacity: [0.48, 1],
-      },
-      { duration: 0.48, ease: [0.22, 1, 0.36, 1] },
-    )
-  },
-  { flush: 'post' },
-)
 const focusEvents = useDialogFocus(() => !!preview.value)
 </script>
 
@@ -51,7 +29,7 @@ const focusEvents = useDialogFocus(() => !!preview.value)
     :content="focusEvents"
     :open="!!preview"
     title="快速预览"
-    :ui="{ content: 'sm:max-w-3xl', header: 'panel-header', title: 'panel-title' }"
+    :ui="{ content: 'sm:max-w-[50rem]', body: 'p-5 sm:p-6' }"
     @update:open="
       (value) => {
         if (!value) preview = null
@@ -60,13 +38,20 @@ const focusEvents = useDialogFocus(() => !!preview.value)
   >
     <template #body>
       <div v-if="product" class="quick-grid">
-        <div ref="picture" class="product-stage quick-photo" :data-category="product.category">
-          <ProductImage
-            :src="product.thumbnail"
-            :alt="productName(product)"
-            width="350"
-            height="350"
-          />
+        <div ref="picture">
+          <motion.div
+            class="product-stage quick-photo"
+            :data-category="product.category"
+            :layout-id="preview?.photoKey"
+            :transition="{ layout: { duration: 0.38, ease: [0.22, 1, 0.36, 1] } }"
+          >
+            <ProductImage
+              :src="product.thumbnail"
+              :alt="productName(product)"
+              width="350"
+              height="350"
+            />
+          </motion.div>
         </div>
         <div class="quick-info">
           <p class="caption">
@@ -136,6 +121,7 @@ const focusEvents = useDialogFocus(() => !!preview.value)
   line-height: 1.28;
   font-weight: 690;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .quick-price {
   display: flex;

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useDialogFocus } from '@/composables/useDialogFocus'
 import UModal from '@nuxt/ui/components/Modal.vue'
-import UIcon from '@nuxt/ui/components/Icon.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
+import UKbd from '@nuxt/ui/components/Kbd.vue'
+import { defineShortcuts } from '@nuxt/ui/composables/defineShortcuts'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { refDebounced, useEventListener, useLocalStorage } from '@vueuse/core'
+import { refDebounced, useLocalStorage } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { searchOpen } from '@/composables/useShopping'
@@ -131,17 +132,14 @@ watch(
   { flush: 'sync' },
 )
 watch(displayedQuery, () => (highlightId.value = undefined))
-useEventListener(window, 'keydown', (e) => {
-  if (
-    (e.ctrlKey || e.metaKey) &&
-    !e.altKey &&
-    !e.shiftKey &&
-    !e.isComposing &&
-    e.key.toLowerCase() === 'k'
-  ) {
-    e.preventDefault()
-    if (!e.repeat) searchOpen.value = !searchOpen.value
-  }
+defineShortcuts({
+  meta_k: {
+    usingInput: true,
+    handler(event: KeyboardEvent) {
+      if (!event.repeat && !event.isComposing && !composing.value)
+        searchOpen.value = !searchOpen.value
+    },
+  },
 })
 const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
 </script>
@@ -153,8 +151,6 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
     title="搜索选物"
     :ui="{
       content: 'sm:max-w-[48rem]',
-      header: 'panel-header',
-      title: 'panel-title',
       body: 'p-0 sm:p-0',
     }"
   >
@@ -192,22 +188,32 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
                 <button type="button" class="text-link" @click="history = []">清除</button>
               </div>
               <div class="search-chips">
-                <button v-for="key in history" :key="key" type="button" @click="updateTerm(key)">
-                  <UIcon name="i-lucide-history" />{{ key }}
-                </button>
+                <UButton
+                  v-for="key in history"
+                  :key="key"
+                  color="neutral"
+                  variant="soft"
+                  class="rounded-full"
+                  icon="i-lucide-history"
+                  @click="updateTerm(key)"
+                  >{{ key }}</UButton
+                >
               </div>
             </div>
             <div class="suggestion-group">
               <h3>试试搜索</h3>
               <div class="search-chips">
-                <button
+                <UButton
                   v-for="key in suggestions"
                   :key="key"
-                  type="button"
+                  color="neutral"
+                  variant="soft"
+                  class="rounded-full"
+                  trailing-icon="i-lucide-arrow-up-right"
                   @click="updateTerm(key)"
                 >
-                  {{ key }}<UIcon name="i-lucide-arrow-up-right" />
-                </button>
+                  {{ key }}
+                </UButton>
               </div>
             </div>
           </div>
@@ -244,8 +250,9 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
         </div>
       </div>
       <div class="palette-help" aria-hidden="true">
-        <span><kbd>↑ ↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span
-        ><span><kbd>Esc</kbd> 关闭</span>
+        <span><UKbd class="me-1">↑ ↓</UKbd>选择</span>
+        <span><UKbd class="me-1">Enter</UKbd>打开</span>
+        <span><UKbd class="me-1">Esc</UKbd>关闭</span>
       </div>
     </template>
   </UModal>
@@ -315,20 +322,6 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
   flex-wrap: wrap;
   gap: 0.48rem;
 }
-.search-chips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  background: var(--ui-bg-muted);
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  padding: 0.46rem 0.7rem;
-  font-size: 0.83rem;
-}
-.search-chips button:hover {
-  background: var(--soft-wine);
-  color: var(--ui-primary);
-}
 .palette-help {
   display: flex;
   gap: 0.8rem;
@@ -337,14 +330,6 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
   border-top: 1px solid var(--ui-border);
   color: var(--ui-text-muted);
   font-size: 0.72rem;
-}
-.palette-help kbd {
-  padding: 0.12rem 0.32rem;
-  margin-right: 0.15rem;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.23rem;
-  background: white;
-  font: inherit;
 }
 .spotlight-error {
   padding: 0 1rem 1rem;

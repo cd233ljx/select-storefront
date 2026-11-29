@@ -36,7 +36,7 @@
   --ui-border: var(--color-rule);
   --ui-radius: 0.56rem;
   --ui-container: 104rem;
-  --header-height: 4.75rem;
+  --header-height: 4.4rem;
   --stage: #f2ede7;
   --soft-wine: #f6e9ec;
   --display: 'Select Serif', 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
@@ -105,37 +105,6 @@
 .money {
   font-variant-numeric: tabular-nums lining-nums;
 }
-.icon-button,
-.round-button {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  height: 2.65rem;
-  width: 2.65rem;
-  font-size: 1.125rem;
-  border-radius: 50%;
-  transition:
-    background-color 180ms,
-    color 180ms,
-    border-color 180ms,
-    transform 180ms;
-}
-.round-button {
-  border: 1px solid var(--ui-border);
-  background: var(--color-surface);
-}
-.icon-button:hover,
-.round-button:hover:not(:disabled) {
-  color: var(--ui-primary);
-  background: var(--soft-wine);
-}
-.round-button:disabled {
-  opacity: 0.4;
-}
-.icon-button:active:not(:disabled),
-.round-button:active:not(:disabled) {
-  transform: scale(0.91);
-}
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -160,33 +129,14 @@
   min-height: 2.85rem;
   justify-content: center;
 }
-.panel-header {
-  border-bottom: 1px solid var(--color-rule);
-}
-.panel-title {
-  font-size: 1.15rem;
-  font-weight: 680;
-}
-.flying-product {
-  position: fixed;
-  z-index: 100;
-  width: 56px;
-  height: 56px;
-  border-radius: 13px;
-  object-fit: contain;
-  background: #fff;
-  padding: 5px;
-  box-shadow: 0 9px 25px #281b2450;
-  pointer-events: none;
-}
 .page-enter-active {
   transition:
-    opacity 360ms var(--ease-out),
-    transform 440ms var(--ease-out);
+    opacity 210ms var(--ease-out),
+    transform 270ms var(--ease-out);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(9px);
+  transform: translateY(5px);
 }
 .message-state {
   min-height: 14rem;
@@ -226,7 +176,7 @@
 }
 .shop-heading {
   border-bottom: 1px solid var(--ui-border);
-  padding-block: 1rem 1.55rem;
+  padding-block: 0.15rem 1.3rem;
   margin-bottom: clamp(1.35rem, 3vw, 2.65rem);
 }
 .shop-heading .page-title {
@@ -243,7 +193,7 @@
   [data-category='fragrances'],
   [data-category='skin-care']
 ) {
-  background: #f2e8e7;
+  background: #f2eae7;
 }
 .product-stage:is(
   [data-category='smartphones'],
@@ -269,34 +219,9 @@
 .product-grid > li {
   min-width: 0;
 }
-.reflow-move,
-.reflow-enter-active,
-.reflow-leave-active {
-  transition:
-    transform 340ms var(--ease-out),
-    opacity 230ms ease;
-}
-.reflow-enter-from,
-.reflow-leave-to {
-  opacity: 0;
-  transform: translateY(8px) scale(0.975);
-}
-.reflow-leave-active {
-  position: absolute;
-  width: var(--leave-width);
-  left: var(--leave-left);
-  top: var(--leave-top);
-  pointer-events: none;
-}
-
 @media (max-width: 767px) {
   :root {
     --header-height: 3.9rem;
-  }
-  .icon-button,
-  .round-button {
-    height: 2.5rem;
-    width: 2.5rem;
   }
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
