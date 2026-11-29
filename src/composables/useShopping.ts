@@ -2,18 +2,22 @@ import { ref, shallowRef } from 'vue'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import type { ProductSummary } from '@/api/products'
 import { useCartStore } from '@/stores/cart'
+import { productName } from '@/utils/productLocale'
 
 export const bagOpen = ref(false)
 export const searchOpen = ref(false)
-export const preview = shallowRef<ProductSummary | null>(null)
+export const preview = shallowRef<{ product: ProductSummary; origin?: DOMRect } | null>(null)
+export const bagPulse = ref(0)
+export const addToBagToastId = 'select-cart-added'
 
 async function flyToBag(origin?: Element | null) {
+  const pulse = () => bagPulse.value++
   const target = document.querySelector('[data-bag]')
-  if (!origin || !target || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!origin || !target || matchMedia('(prefers-reduced-motion: reduce)').matches) return pulse()
   const image = origin.querySelector('img')
-  if (!image?.complete || !image.naturalWidth) return
+  if (!image?.complete || !image.naturalWidth) return pulse()
   const { animate } = await import('motion-v')
-  if (!origin.isConnected || !target.isConnected) return
+  if (!origin.isConnected || !target.isConnected) return pulse()
   const from = origin.getBoundingClientRect()
   const to = target.getBoundingClientRect()
   const thumb = document.createElement('img')
@@ -28,15 +32,23 @@ async function flyToBag(origin?: Element | null) {
     animate(
       thumb,
       {
-        x: to.x + to.width / 2 - left - 28,
-        y: to.y + to.height / 2 - top - 28,
-        scale: [1, 0.28],
-        opacity: [1, 0.5],
+        x: [0, (to.x + to.width / 2 - left - 28) * 0.38, to.x + to.width / 2 - left - 28],
+        y: [0, (to.y + to.height / 2 - top - 28) * 0.5 - 34, to.y + to.height / 2 - top - 28],
+        scale: [1, 0.8, 0.22],
+        opacity: [1, 0.95, 0.25],
       },
-      { duration: 0.48, ease: 'easeInOut', onComplete: () => thumb.remove() },
+      {
+        duration: 0.52,
+        ease: 'easeOut',
+        onComplete: () => {
+          thumb.remove()
+          pulse()
+        },
+      },
     )
   } catch {
     thumb.remove()
+    pulse()
   }
 }
 
@@ -52,14 +64,13 @@ export function useShopping() {
       return false
     }
     toast.add({
+      id: addToBagToastId,
       title: '已加入购物袋',
-      description: p.title,
+      description: productName(p),
       icon: 'i-lucide-check',
       duration: 2200,
     })
-    void flyToBag(origin).catch(() => {
-      /* Cart updates are independent of animation availability. */
-    })
+    void flyToBag(origin).catch(() => bagPulse.value++)
     return true
   }
   return { remaining, add }

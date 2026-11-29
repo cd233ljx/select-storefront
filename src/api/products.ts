@@ -1,4 +1,6 @@
 import { apiClient } from './client'
+import { sortProducts } from '../utils/catalog'
+import { searchPlan } from '../utils/productSearch'
 
 export interface ProductSummary {
   id: number
@@ -8,12 +10,15 @@ export interface ProductSummary {
   rating: number
   stock: number
   thumbnail: string
+  brand?: string
+  discountPercentage?: number
+  availabilityStatus?: string
+  tags?: string[]
 }
 
 export interface Product extends ProductSummary {
   description: string
   images: string[]
-  brand?: string
   sku: string
   weight: number
   dimensions: { width: number; height: number; depth: number }
@@ -50,10 +55,31 @@ export interface ProductListRequest extends Partial<ProductSort> {
 
 export async function getProducts(request: ProductListRequest, signal: AbortSignal) {
   const { keyword, category, limit, skip = 0, sortBy, order } = request
-  let path = '/products'
-  if (keyword) path += '/search'
-  else if (category) path += `/category/${encodeURIComponent(category)}`
+  if (keyword) {
+    const plan = searchPlan(keyword)
+    const [remote, catalog] = await Promise.all([
+      getProductPage('/products/search', { keyword: plan.apiTerm, limit: 0 }, signal),
+      plan.useCatalog ? getProductPage('/products', { limit: 0 }, signal) : undefined,
+    ])
+    const remoteIds = new Set(remote.products.map(({ id }) => id))
+    const matches = catalog
+      ? catalog.products.filter((product) => plan.matches(product, remoteIds))
+      : remote.products
+    if (sortBy && order) sortProducts(matches, { sortBy, order })
+    else matches.sort(plan.compare)
+    return {
+      products: matches.slice(skip, limit ? skip + limit : undefined),
+      total: matches.length,
+      skip,
+      limit,
+    }
+  }
+  const path = category ? `/products/category/${encodeURIComponent(category)}` : '/products'
+  return getProductPage(path, request, signal)
+}
 
+async function getProductPage(path: string, request: ProductListRequest, signal: AbortSignal) {
+  const { keyword, limit, skip = 0, sortBy, order } = request
   const { data } = await apiClient.get<ProductPage>(path, {
     params: {
       q: keyword,
@@ -61,7 +87,8 @@ export async function getProducts(request: ProductListRequest, signal: AbortSign
       skip,
       sortBy,
       order,
-      select: 'id,title,category,price,rating,stock,thumbnail',
+      select:
+        'id,title,category,price,rating,stock,thumbnail,brand,discountPercentage,availabilityStatus,tags',
     },
     signal,
   })

@@ -11,6 +11,12 @@ export default defineConfig({
       icon: { clientBundle: { scan: { globInclude: ['src/**/*.{vue,ts}'] } } },
       ui: {
         colors: { neutral: 'stone' },
+        modal: {
+          variants: { overlay: { true: { overlay: 'bg-[#251718]/50 backdrop-blur-[2px]' } } },
+        },
+        slideover: {
+          slots: { overlay: 'bg-[#251718]/50 backdrop-blur-[2px]' },
+        },
       },
     }),
   ],

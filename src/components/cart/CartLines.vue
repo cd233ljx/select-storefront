@@ -1,49 +1,44 @@
 <script setup lang="ts">
-import { measureLeavingItem } from '@/utils/listMotion'
-import UIcon from '@nuxt/ui/components/Icon.vue'
+import { AnimatePresence } from 'motion-v'
+import { nextTick, useTemplateRef } from 'vue'
 import { useCartStore } from '@/stores/cart'
-import { formatCents } from '@/utils/currency'
-import QuantitySelector from '@/components/products/QuantitySelector.vue'
-import ProductImage from '@/components/products/ProductImage.vue'
-import { bagOpen } from '@/composables/useShopping'
+import CartLine from './CartLine.vue'
+
 const cart = useCartStore()
+const rows = useTemplateRef('rows')
+
+async function remove(id: number, event: MouseEvent) {
+  const index = cart.items.findIndex((item) => item.id === id)
+  const button = event.currentTarget
+  const dialog = rows.value?.closest('[role="dialog"]')
+  cart.remove(id)
+  if (document.activeElement !== button && event.detail !== 0) return
+
+  await nextTick()
+  const next = cart.items[Math.min(index, cart.items.length - 1)]
+  const target = next
+    ? rows.value?.querySelector<HTMLElement>('[data-line-id="' + next.id + '"] [data-line-remove]')
+    : (dialog?.querySelector<HTMLElement>('[data-slot="close"]') ??
+      document.querySelector<HTMLElement>('main h1'))
+  target?.focus({ preventScroll: true })
+}
 </script>
+
 <template>
-  <TransitionGroup name="reflow" tag="ul" class="cart-lines" @before-leave="measureLeavingItem">
-    <li v-for="item in cart.items" :key="item.id" class="bag-line">
-      <RouterLink
-        :to="{ name: 'product', params: { id: item.id } }"
-        :aria-label="item.title"
-        @click="bagOpen = false"
-      >
-        <ProductImage :src="item.thumbnail" alt="" width="96" height="96" loading="lazy" />
-      </RouterLink>
-      <div>
-        <RouterLink
-          :to="{ name: 'product', params: { id: item.id } }"
-          class="font-semibold"
-          @click="bagOpen = false"
-        >
-          {{ item.title }}
-        </RouterLink>
-        <p class="caption my-2">{{ formatCents(item.priceCents) }} / 件 · 库存 {{ item.stock }}</p>
-        <QuantitySelector
-          :quantity="item.quantity"
-          :max="item.stock"
-          :label="item.title + ' 的数量'"
-          @change="cart.setQuantity(item.id, $event)"
-        />
-      </div>
-      <div class="line-end">
-        <b>{{ formatCents(item.priceCents * item.quantity) }}</b>
-        <button
-          class="icon-button"
-          :aria-label="'删除 ' + item.title"
-          @click="cart.remove(item.id)"
-        >
-          <UIcon name="i-lucide-trash-2" />
-        </button>
-      </div>
-    </li>
-  </TransitionGroup>
+  <ul ref="rows" class="cart-lines" aria-label="购物袋商品">
+    <AnimatePresence :initial="false" mode="popLayout">
+      <CartLine
+        v-for="item in cart.items"
+        :key="item.id"
+        :item="item"
+        @remove="remove(item.id, $event)"
+      />
+    </AnimatePresence>
+  </ul>
 </template>
+
+<style scoped>
+.cart-lines {
+  position: relative;
+}
+</style>

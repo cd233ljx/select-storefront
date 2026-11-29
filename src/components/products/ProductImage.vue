@@ -11,6 +11,12 @@ function handleError(event: Event) {
     failed.value = props.src
   }
 }
+
+function retry() {
+  failed.value = undefined
+}
+
+defineExpose({ unavailable, retry })
 </script>
 
 <template>

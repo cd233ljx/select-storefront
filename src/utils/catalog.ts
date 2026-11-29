@@ -1,5 +1,5 @@
 import type { ProductSort, ProductSummary } from '@/api/products'
-import { toCents } from './currency.ts'
+import { priceToFen, toMinorUnits } from './currency.ts'
 
 interface CatalogFilters {
   category: string
@@ -13,11 +13,11 @@ export function filterProducts(
   { category, min, max, rating }: CatalogFilters,
   sort?: ProductSort,
 ) {
-  const minimum = toCents(Number(min))
-  const maximum = max ? toCents(Number(max)) : Infinity
+  const minimum = toMinorUnits(Number(min))
+  const maximum = max ? toMinorUnits(Number(max)) : Infinity
   const minimumRating = Number(rating)
   const matches = products.filter((product) => {
-    const price = toCents(product.price)
+    const price = priceToFen(product.price)
     return (
       (!category || product.category === category) &&
       price >= minimum &&
@@ -26,8 +26,14 @@ export function filterProducts(
     )
   })
   if (sort) {
-    const { sortBy, order } = sort
-    matches.sort((a, b) => (order === 'asc' ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy]))
+    sortProducts(matches, sort)
   }
   return matches
+}
+
+export function sortProducts(products: ProductSummary[], { sortBy, order }: ProductSort) {
+  const metric = (product: ProductSummary) =>
+    sortBy === 'price' ? priceToFen(product.price) : product.rating
+  const direction = order === 'asc' ? 1 : -1
+  return products.sort((a, b) => direction * (metric(a) - metric(b)))
 }

@@ -24,11 +24,7 @@ export function useProducts(
       placeholderData: retainPrevious
         ? (previous, query) => {
             const prior = query?.queryKey[1]
-            if (
-              prior?.keyword === params.keyword &&
-              prior?.category === params.category &&
-              prior?.limit === params.limit
-            ) {
+            if (prior?.keyword === params.keyword && prior?.category === params.category) {
               return previous
             }
           }

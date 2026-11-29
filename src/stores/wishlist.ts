@@ -33,10 +33,35 @@ export const useWishlistStore = defineStore('wishlist', () => {
   function contains(id: number) {
     return items.value.some((p) => p.id === id)
   }
-  function toggle({ id, title, thumbnail, category, rating, price, stock }: ProductSummary) {
+  function toggle({
+    id,
+    title,
+    thumbnail,
+    category,
+    rating,
+    price,
+    stock,
+    brand,
+    discountPercentage,
+    availabilityStatus,
+  }: ProductSummary) {
     items.value = contains(id)
       ? items.value.filter((p) => p.id !== id)
-      : [...items.value, { id, title, thumbnail, category, rating, price, stock }]
+      : [
+          ...items.value,
+          {
+            id,
+            title,
+            thumbnail,
+            category,
+            rating,
+            price,
+            stock,
+            brand,
+            discountPercentage,
+            availabilityStatus,
+          },
+        ]
   }
   return { items, contains, toggle }
 })

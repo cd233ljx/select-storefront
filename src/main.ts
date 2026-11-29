@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter/wght.css'
 import '@/assets/main.css'
+import '@/assets/shopping.css'
 
 import ui from '@nuxt/ui/vue-plugin'
 import { VueQueryPlugin } from '@tanstack/vue-query'
