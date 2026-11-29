@@ -2,7 +2,7 @@ import { useLocalStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed } from 'vue'
 import type { ProductSummary } from '@/api/products'
-import { toCents } from '@/utils/currency'
+import { toCents } from '../utils/currency.ts'
 
 interface CartItem {
   id: number

@@ -7,7 +7,7 @@ import FavoriteButton from '@/components/products/FavoriteButton.vue'
 import { categoryName } from '@/utils/collections'
 import { useQuery } from '@tanstack/vue-query'
 import { isAxiosError } from 'axios'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { getProduct } from '@/api/products'
 import ProductGallery from '@/components/products/ProductGallery.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
@@ -20,7 +20,9 @@ const props = defineProps<{ id: string }>()
 const cart = useCartStore()
 const { add } = useShopping()
 const quantity = ref(1)
+const picture = useTemplateRef<HTMLElement>('picture')
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'UTC' })
+const validId = computed(() => Number.isSafeInteger(Number(props.id)))
 
 const {
   data: product,
@@ -30,6 +32,7 @@ const {
 } = useQuery({
   queryKey: computed(() => ['product', props.id] as const),
   queryFn: ({ queryKey: [, id], signal }) => getProduct(id, signal),
+  enabled: validId,
 })
 
 const notFound = computed(() => isAxiosError(error.value) && error.value.response?.status === 404)
@@ -52,9 +55,8 @@ watch(available, (value) => {
   quantity.value = Math.max(1, Math.min(quantity.value, value))
 })
 
-function addToCart(event: MouseEvent) {
-  if (product.value && add(product.value, quantity.value, event.currentTarget as Element))
-    quantity.value = 1
+function addToCart() {
+  if (product.value && add(product.value, quantity.value, picture.value)) quantity.value = 1
 }
 
 const {
@@ -82,7 +84,13 @@ const related = computed(
       返回选物
     </UButton>
 
-    <p v-if="isPending" role="status" class="text-muted">正在加载商品详情…</p>
+    <UEmpty
+      v-if="!validId"
+      :as="{ title: 'h1' }"
+      title="商品编号无效"
+      icon="i-lucide-circle-alert"
+    />
+    <p v-else-if="isPending" role="status" class="text-muted">正在加载商品详情…</p>
     <UEmpty
       v-else-if="!product"
       :as="{ title: 'h1' }"
@@ -92,16 +100,18 @@ const related = computed(
     />
     <template v-else>
       <div class="grid items-start gap-8 md:grid-cols-2 lg:gap-16">
-        <ProductGallery
-          :key="product.id"
-          :title="product.title"
-          :images="product.images"
-          :thumbnail="product.thumbnail"
-        />
+        <div ref="picture">
+          <ProductGallery
+            :key="product.id"
+            :title="product.title"
+            :images="product.images"
+            :thumbnail="product.thumbnail"
+          />
+        </div>
         <div class="buy-panel">
-          <p lang="en" class="mb-2 text-sm font-medium text-muted">
+          <p class="mb-2 text-sm font-medium text-muted">
             {{ categoryName(product.category) }}
-            <span v-if="product.brand">/ {{ product.brand }}</span>
+            <span v-if="product.brand" lang="en">/ {{ product.brand }}</span>
           </p>
           <h1 lang="en" class="text-4xl font-semibold tracking-tight lg:text-5xl">
             {{ product.title }}
@@ -113,9 +123,6 @@ const related = computed(
               <span class="sr-only">评分</span>
               {{ product.rating.toFixed(2) }} / 5
             </p>
-            <span v-if="product.discountPercentage" class="discount">
-              折扣 {{ product.discountPercentage }}%
-            </span>
           </div>
           <p lang="en" class="mt-5 max-w-prose leading-relaxed text-muted">
             {{ product.description }}

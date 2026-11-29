@@ -4,6 +4,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import { useCartStore } from '@/stores/cart'
 import { formatCents } from '@/utils/currency'
 import QuantitySelector from '@/components/products/QuantitySelector.vue'
+import ProductImage from '@/components/products/ProductImage.vue'
 import { bagOpen } from '@/composables/useShopping'
 const cart = useCartStore()
 </script>
@@ -15,7 +16,7 @@ const cart = useCartStore()
         :aria-label="item.title"
         @click="bagOpen = false"
       >
-        <img :src="item.thumbnail" alt="" width="96" height="96" />
+        <ProductImage :src="item.thumbnail" alt="" width="96" height="96" loading="lazy" />
       </RouterLink>
       <div>
         <RouterLink

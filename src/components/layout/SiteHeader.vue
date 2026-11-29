@@ -51,7 +51,13 @@ const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
         <RouterLink to="/#edits">生活专题</RouterLink>
       </div>
       <div class="nav-tools">
-        <button class="search-trigger" data-search aria-label="搜索商品" @click="searchOpen = true">
+        <button
+          class="search-trigger"
+          data-search
+          aria-label="搜索商品"
+          aria-keyshortcuts="Control+K Meta+K"
+          @click="searchOpen = true"
+        >
           <UIcon name="i-lucide-search" />
           <span>搜索选物</span>
           <kbd>{{ shortcut }}</kbd>

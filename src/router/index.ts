@@ -53,7 +53,11 @@ export const router = createRouter({
   ],
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
-    if (to.hash) return { el: to.hash }
+    const anchor = to.hash && document.getElementById(to.hash.slice(1))
+    if (anchor) {
+      const { scrollPaddingTop } = getComputedStyle(document.documentElement)
+      return { el: anchor, top: Number.parseFloat(scrollPaddingTop) || 0 }
+    }
     if (to.name === 'products' && from.name === to.name && to.query.page === from.query.page) {
       return false
     }

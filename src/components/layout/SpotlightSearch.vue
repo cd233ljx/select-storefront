@@ -9,26 +9,29 @@ import { searchOpen } from '@/composables/useShopping'
 import { useProducts } from '@/composables/useCatalog'
 import { categoryName } from '@/utils/collections'
 import { formatPrice } from '@/utils/currency'
+import ProductImage from '@/components/products/ProductImage.vue'
 const SearchPalette = defineAsyncComponent(() => import('@nuxt/ui/components/CommandPalette.vue'))
 const router = useRouter()
 const term = ref('')
-const highlightId = ref<number>()
-const delayed = refDebounced(term, 160)
+const highlightId = ref<number | null>()
+const keyword = computed(() => term.value.trim())
+const delayed = refDebounced(keyword, 160)
+const ready = computed(() => delayed.value === keyword.value)
 const { data, isFetching, isError, refetch } = useProducts(
   () => ({
-    keyword: delayed.value.trim() || undefined,
+    keyword: delayed.value || undefined,
     limit: 5,
-    ...(!delayed.value.trim() ? { sortBy: 'rating' as const, order: 'desc' as const } : {}),
+    ...(!delayed.value ? { sortBy: 'rating' as const, order: 'desc' as const } : {}),
   }),
-  searchOpen,
+  () => searchOpen.value && ready.value,
 )
-const waiting = computed(() => isFetching.value || delayed.value !== term.value)
+const waiting = computed(() => isFetching.value || !ready.value)
 function fullResults() {
   searchOpen.value = false
-  void router.push({ name: 'products', query: { q: term.value.trim() || undefined } })
+  void router.push({ name: 'products', query: { q: keyword.value || undefined } })
 }
 const highlighted = computed(() =>
-  waiting.value
+  waiting.value || highlightId.value === null
     ? undefined
     : (data.value?.products.find((p) => p.id === highlightId.value) ?? data.value?.products[0]),
 )
@@ -40,7 +43,12 @@ const groups = computed(() => [
       productId: p.id,
       label: p.title,
       description: categoryName(p.category) + ' · ' + formatPrice(p.price),
-      avatar: { src: p.thumbnail, alt: '' },
+      avatar: {
+        src: p.thumbnail,
+        alt: '',
+        icon: 'i-lucide-image-off',
+        ui: { image: 'object-contain' },
+      },
       onSelect: () => {
         searchOpen.value = false
         void router.push({ name: 'product', params: { id: p.id } })
@@ -59,13 +67,26 @@ const groups = computed(() => [
     ],
   },
 ])
-watch(searchOpen, (open) => {
-  if (open) term.value = ''
-})
+watch(
+  searchOpen,
+  (open) => {
+    if (open) {
+      term.value = ''
+      highlightId.value = undefined
+    }
+  },
+  { flush: 'sync' },
+)
 useEventListener(window, 'keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+  if (
+    (e.ctrlKey || e.metaKey) &&
+    !e.altKey &&
+    !e.shiftKey &&
+    !e.isComposing &&
+    e.key.toLowerCase() === 'k'
+  ) {
     e.preventDefault()
-    searchOpen.value = !searchOpen.value
+    if (!e.repeat) searchOpen.value = !searchOpen.value
   }
 })
 const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
@@ -86,21 +107,25 @@ const focusEvents = useDialogFocus(() => searchOpen.value, '[data-search]')
           ignore-filter
           loop
           placeholder="搜索商品名称，如 lamp"
-          input
+          :input="{ 'aria-label': '搜索商品', enterkeyhint: 'search' }"
           class="min-w-0 min-h-52"
-          :ui="{ itemLeadingAvatar: 'rounded-none', itemLeadingAvatarSize: 'size-10' }"
-          @highlight="highlightId = $event?.value.productId"
+          :ui="{
+            item: 'items-center',
+            itemLeadingAvatar: 'rounded-none',
+            itemLeadingAvatarSize: 'xl',
+          }"
+          @highlight="highlightId = $event ? ($event.value.productId ?? null) : undefined"
         />
         <div class="search-preview" aria-hidden="true">
           <template v-if="highlighted">
-            <img :src="highlighted.thumbnail" alt="" />
+            <ProductImage :src="highlighted.thumbnail" alt="" width="155" height="155" />
             <span class="caption">{{ categoryName(highlighted.category) }}</span>
             <strong>{{ highlighted.title }}</strong>
             <span>{{ formatPrice(highlighted.price) }}</span>
           </template>
         </div>
       </div>
-      <p v-if="isError" class="px-4 pb-3 text-sm" role="status">
+      <p v-if="!waiting && isError" class="px-4 pb-3 text-sm" role="status">
         搜索暂时无法加载。
         <UButton variant="link" @click="refetch()">重试</UButton>
       </p>

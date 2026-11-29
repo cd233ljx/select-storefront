@@ -3,6 +3,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import { departments, categoryRoute } from '@/utils/collections'
 import { useProducts } from '@/composables/useCatalog'
 import { formatPrice } from '@/utils/currency'
+import ProductImage from '@/components/products/ProductImage.vue'
 const emit = defineEmits<{ navigate: [] }>()
 const { data } = useProducts({ category: 'furniture', limit: 1 })
 </script>
@@ -25,7 +26,7 @@ const { data } = useProducts({ category: 'furniture', limit: 1 })
       :to="{ name: 'product', params: { id: data.products[0].id } }"
       @click="emit('navigate')"
     >
-      <img :src="data.products[0].thumbnail" alt="" />
+      <ProductImage :src="data.products[0].thumbnail" alt="" width="160" height="86" />
       <span>
         {{ data.products[0].title }}
         <small>{{ formatPrice(data.products[0].price) }}</small>

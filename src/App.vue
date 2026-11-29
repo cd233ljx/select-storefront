@@ -13,6 +13,11 @@ import SiteHeader from '@/components/layout/SiteHeader.vue'
 const { currentRoute } = useRouter()
 const main = useTemplateRef<HTMLElement>('main')
 
+// Remove the old page before the router measures the next scroll position.
+function leavePage(_element: Element, done: () => void) {
+  done()
+}
+
 watch(
   currentRoute,
   (route, previousRoute) => {
@@ -39,7 +44,7 @@ watch(
       <SiteHeader />
       <main id="main-content" ref="main" tabindex="-1" class="flex flex-1 flex-col outline-none">
         <RouterView v-slot="{ Component }">
-          <Transition name="page"><component :is="Component" /></Transition>
+          <Transition name="page" @leave="leavePage"><component :is="Component" /></Transition>
         </RouterView>
       </main>
       <SiteFooter />

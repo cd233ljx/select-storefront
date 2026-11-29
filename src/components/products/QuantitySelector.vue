@@ -15,7 +15,7 @@ const emit = defineEmits<{ change: [quantity: number] }>()
     :disabled="max < 1"
     :aria-label="label"
     disable-wheel-change
-    class="w-28"
+    class="quantity-selector w-28"
     @update:model-value="(value) => emit('change', value ?? 1)"
   />
 </template>

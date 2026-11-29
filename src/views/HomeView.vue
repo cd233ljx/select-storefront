@@ -6,6 +6,7 @@ import { useResizeObserver, useScroll } from '@vueuse/core'
 import heroImage from '@/assets/hero-still-life.webp'
 import ProductGrid from '@/components/products/ProductGrid.vue'
 import ProductCard from '@/components/products/ProductCard.vue'
+import ProductImage from '@/components/products/ProductImage.vue'
 import ProductSkeleton from '@/components/products/ProductSkeleton.vue'
 import { useProducts } from '@/composables/useCatalog'
 import { categories, categoryRoute, picks } from '@/utils/collections'
@@ -106,7 +107,7 @@ function step(direction: number) {
           </button>
         </div>
       </div>
-      <ProductSkeleton v-if="isPending" />
+      <ProductSkeleton v-if="isPending" rail />
       <UEmpty
         v-else-if="!data"
         title="选物暂时无法加载"
@@ -131,7 +132,7 @@ function step(direction: number) {
           :to="categoryRoute(edit.category)"
           class="edit-tile"
         >
-          <img v-if="edit.photo" :src="edit.photo" alt="" loading="lazy" />
+          <ProductImage v-if="edit.photo" :src="edit.photo" alt="" loading="lazy" />
           <div>
             <em>{{ edit.english }}</em>
             <h3>
@@ -142,7 +143,7 @@ function step(direction: number) {
         </RouterLink>
       </div>
     </section>
-    <section v-if="best.length" class="home-section">
+    <section v-if="isPending || best.length" class="home-section">
       <div class="section-head">
         <div>
           <p class="eyebrow">TOP RATED</p>
@@ -153,7 +154,8 @@ function step(direction: number) {
           <UIcon name="i-lucide-arrow-right" />
         </RouterLink>
       </div>
-      <ProductGrid :products="best" />
+      <ProductSkeleton v-if="isPending" />
+      <ProductGrid v-else :products="best" />
     </section>
   </div>
 </template>

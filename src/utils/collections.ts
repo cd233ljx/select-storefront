@@ -25,8 +25,8 @@ export const departments = [
   },
 ]
 export const categories = departments.flatMap((group) => group.links)
-export function categoryName(slug: string) {
-  return categories.find((item) => item.slug === slug)?.label ?? slug.replaceAll('-', ' ')
+export function categoryName(slug: string, fallback = slug.replaceAll('-', ' ')) {
+  return categories.find((item) => item.slug === slug)?.label ?? fallback
 }
 export function categoryRoute(category: string) {
   return { name: 'products', query: { category } }

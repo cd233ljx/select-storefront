@@ -15,12 +15,12 @@ import { categoryName } from '@/utils/collections'
 import ProductSkeleton from '@/components/products/ProductSkeleton.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
 import { useProductCategories, useProducts } from '@/composables/useCatalog'
+import { filterProducts } from '@/utils/catalog'
 import { toCents } from '@/utils/currency'
 
 const pageSize = 12
 const mobile = useMediaQuery('(max-width: 799px)')
 const drawer = ref(false)
-watch(mobile, () => (drawer.value = false))
 const [DefineFilters, Filters] = createReusableTemplate()
 const noFilter = '__all'
 const sorts = {
@@ -72,11 +72,21 @@ const minPrice = ref(filters.value.min)
 const maxPrice = ref(filters.value.max)
 const priceError = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let composingSearch = false
+
+watch(mobile, () => {
+  drawer.value = false
+  composingSearch = false
+})
+watch(drawer, (open) => {
+  if (!open) composingSearch = false
+})
 
 watch(
   () => route.fullPath,
   () => {
     clearTimeout(searchTimer)
+    composingSearch = false
     search.value = filters.value.q
   },
 )
@@ -102,6 +112,7 @@ function changeFilters(changes: Partial<typeof filters.value>) {
 }
 
 function submitSearch() {
+  if (composingSearch) return
   search.value = search.value.trim()
   changeFilters({ q: search.value })
 }
@@ -109,7 +120,17 @@ function submitSearch() {
 function updateSearch(value: string) {
   search.value = value
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(submitSearch, 320)
+  if (!composingSearch) searchTimer = setTimeout(submitSearch, 320)
+}
+
+function startComposition() {
+  composingSearch = true
+  clearTimeout(searchTimer)
+}
+
+function finishComposition(event: CompositionEvent) {
+  composingSearch = false
+  updateSearch((event.target as HTMLInputElement).value)
 }
 
 function applyPrices() {
@@ -143,7 +164,7 @@ const {
 const categoryOptions = computed(() => {
   const options = [{ label: '全部分类', value: noFilter }]
   for (const category of categories.value ?? []) {
-    options.push({ label: categoryName(category.slug), value: category.slug })
+    options.push({ label: categoryName(category.slug, category.name), value: category.slug })
   }
   const selected = filters.value.category
   if (selected && !options.some(({ value }) => value === selected)) {
@@ -166,28 +187,11 @@ const request = computed<ProductListRequest>(() => ({
 }))
 const { data, isPending, isError, refetch, isPlaceholderData } = useProducts(request, true, true)
 
-const localMatches = computed(() => {
-  if (!needsLocalFiltering.value) return []
-
-  const { q, category, min, max, rating } = filters.value
-  const minimum = min ? toCents(Number(min)) : 0
-  const maximum = max ? toCents(Number(max)) : Infinity
-  const result = (data.value?.products ?? []).filter((product) => {
-    const cents = toCents(product.price)
-    return (
-      (!q || !category || product.category === category) &&
-      cents >= minimum &&
-      cents <= maximum &&
-      product.rating >= Number(rating)
-    )
-  })
-  const ordering = sort.value
-  if (ordering) {
-    const { sortBy, order } = ordering
-    result.sort((a, b) => (order === 'asc' ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy]))
-  }
-  return result
-})
+const localMatches = computed(() =>
+  needsLocalFiltering.value
+    ? filterProducts(data.value?.products ?? [], filters.value, sort.value)
+    : [],
+)
 const total = computed(() =>
   needsLocalFiltering.value ? localMatches.value.length : (data.value?.total ?? 0),
 )
@@ -200,6 +204,10 @@ const results = computed(() => {
 })
 const isCorrectingPage = computed(
   () => Boolean(data.value) && !isPlaceholderData.value && page.value > lastPage.value,
+)
+const failed = computed(() => isError.value && !data.value)
+const updating = computed(
+  () => isPending.value || isPlaceholderData.value || isCorrectingPage.value,
 )
 
 function pageLocation(next: number) {
@@ -241,7 +249,10 @@ const chips = computed(() => {
               icon="i-lucide-search"
               placeholder="输入商品关键词"
               class="w-full"
+              enterkeyhint="search"
               @update:model-value="updateSearch"
+              @compositionstart="startComposition"
+              @compositionend="finishComposition"
             />
           </UFormField>
         </form>
@@ -292,7 +303,7 @@ const chips = computed(() => {
       <div class="min-w-0">
         <div class="catalog-toolbar">
           <p role="status">
-            {{ isPending || isPlaceholderData ? '更新中…' : '共 ' + total + ' 件商品' }}
+            {{ failed ? '商品加载失败' : updating ? '更新中…' : '共 ' + total + ' 件商品' }}
           </p>
           <USlideover v-if="mobile" v-model:open="drawer" side="left" title="筛选商品">
             <UButton variant="outline" icon="i-lucide-sliders-horizontal">筛选</UButton>
@@ -317,13 +328,13 @@ const chips = computed(() => {
             :aria-label="'清除 ' + chip.label"
             @click="changeFilters({ [chip.key]: '' })"
           >
-            {{ chip.label }}
+            <span>{{ chip.label }}</span>
             <UIcon name="i-lucide-x" />
           </button>
         </div>
-        <ProductSkeleton v-if="isPending || isCorrectingPage" />
+        <ProductSkeleton v-if="updating && (!results.length || isCorrectingPage)" />
         <UEmpty
-          v-else-if="isError && !data"
+          v-else-if="failed"
           title="商品暂时无法加载"
           icon="i-lucide-circle-alert"
           :actions="[{ label: '重试', onClick: () => refetch() }]"
@@ -349,6 +360,8 @@ const chips = computed(() => {
             :to="pageLocation"
             :sibling-count="mobile ? 0 : 1"
             aria-label="商品分页"
+            :aria-busy="isPlaceholderData"
+            :inert="isPlaceholderData"
             class="my-8 flex justify-center"
           />
         </template>

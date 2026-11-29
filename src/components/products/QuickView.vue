@@ -9,6 +9,7 @@ import { categoryName } from '@/utils/collections'
 import { formatPrice } from '@/utils/currency'
 import QuantitySelector from './QuantitySelector.vue'
 import FavoriteButton from './FavoriteButton.vue'
+import ProductImage from './ProductImage.vue'
 const { remaining, add } = useShopping()
 const qty = ref(1)
 const picture = ref<HTMLElement>()
@@ -32,7 +33,7 @@ const focusEvents = useDialogFocus(() => !!preview.value)
     <template #body>
       <div v-if="preview" class="quick-grid">
         <div ref="picture" class="quick-picture">
-          <img :src="preview.thumbnail" :alt="preview.title" />
+          <ProductImage :src="preview.thumbnail" :alt="preview.title" width="300" height="300" />
         </div>
         <div class="grid content-center gap-4">
           <p class="caption">{{ categoryName(preview.category) }} · ★ {{ preview.rating }}</p>

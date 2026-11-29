@@ -8,12 +8,15 @@ export default defineConfig({
     vue(),
     ui({
       colorMode: false,
-      icon: { clientBundle: { scan: true } },
+      icon: { clientBundle: { scan: { globInclude: ['src/**/*.{vue,ts}'] } } },
       ui: {
         colors: { neutral: 'stone' },
       },
     }),
   ],
+  build: {
+    license: { fileName: 'bundle-licenses.md' },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

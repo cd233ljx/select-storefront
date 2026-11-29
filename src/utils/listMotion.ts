@@ -5,4 +5,5 @@ export function measureLeavingItem(element: Element) {
   element.style.setProperty('--leave-width', offsetWidth + 'px')
   element.style.setProperty('--leave-left', offsetLeft + 'px')
   element.style.setProperty('--leave-top', offsetTop + 'px')
+  element.inert = true
 }

@@ -4,6 +4,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import UModal from '@nuxt/ui/components/Modal.vue'
 import { computed, ref } from 'vue'
 import { useSwipe } from '@vueuse/core'
+import ProductImage from './ProductImage.vue'
 const props = defineProps<{ title: string; images: string[]; thumbnail: string }>()
 const pictures = computed(() => (props.images.length ? props.images : [props.thumbnail]))
 const active = ref(0)
@@ -23,7 +24,7 @@ const focusEvents = useDialogFocus(() => zoom.value)
 <template>
   <div>
     <div ref="stage" class="gallery-stage">
-      <img :src="pictures[active]" :alt="title" width="600" height="600" />
+      <ProductImage :src="pictures[active]" :alt="title" width="600" height="600" />
       <button class="round-button zoom-button" aria-label="放大商品图片" @click="zoom = true">
         <UIcon name="i-lucide-zoom-in" />
       </button>
@@ -36,7 +37,7 @@ const focusEvents = useDialogFocus(() => zoom.value)
         :aria-pressed="i === active"
         @click="active = i"
       >
-        <img :src="pic" alt="" />
+        <ProductImage :src="pic" alt="" width="82" height="82" loading="lazy" />
       </button>
     </div>
     <UModal
@@ -47,7 +48,7 @@ const focusEvents = useDialogFocus(() => zoom.value)
     >
       <template #body>
         <div class="zoom-stage">
-          <img :src="pictures[active]" :alt="title" />
+          <ProductImage :src="pictures[active]" :alt="title" />
           <div v-if="pictures.length > 1" class="zoom-controls">
             <button class="round-button" aria-label="上一张" @click="change(-1)">
               <UIcon name="i-lucide-arrow-left" />
