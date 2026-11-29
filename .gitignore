@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.local
+.env
+.env.*
+!.env.example
+auto-imports.d.ts
+components.d.ts
+/综合课程设计I课程设计报告1.doc
